@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kanban
+      POSTGRES_USER: ${DB_USERNAME:-kanban}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-kanban}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-kanban} -d kanban"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - kanban_net
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_USERNAME: ${DB_USERNAME:-kanban}
+      DB_PASSWORD: ${DB_PASSWORD:-kanban}
+      DB_URL: jdbc:postgresql://postgres:5432/kanban
+      JWT_SECRET: ${JWT_SECRET:-my-super-secret-key-for-development-only-change-in-production}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kanban_net
+
+volumes:
+  postgres_data:
+
+networks:
+  kanban_net:
+    driver: bridge
