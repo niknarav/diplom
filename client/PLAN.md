@@ -340,23 +340,218 @@ registry.addEndpoint("/ws-sockjs").setAllowedOriginPatterns("*").withSockJS();
 Обновлять после каждой завершённой подзадачи.
 
 - [x] План согласован и записан (этот файл)
-- [ ] Этап 0: скаффолд
-- [ ] Этап 1: аутентификация
-- [ ] Этап 2: список досок
-- [ ] Этап 3: доска (view)
-- [ ] Этап 4: CRUD колонок/карточек
-- [ ] Этап 5: drag-and-drop
-- [ ] Этап 6: real-time STOMP
-- [ ] Этап 7: участники + активность
-- [ ] Этап 8: админ-панель
-- [ ] Этап 9: полировка, README
-- [ ] Изменения на сервере: защита /register, bootstrap админа,
-      добавить endpoint `/ws` без SockJS
+- [x] Git repo инициализирован, remote `origin` указывает на
+      `https://github.com/niknarav/diplom.git` (пуш делает пользователь)
+- [x] **Изменения на сервере** (вариант 2):
+      - Добавлен `POST/GET/DELETE /api/admin/users`
+        (`AdminUserController` + `AdminUserService` + `CreateUserRequest`),
+        защищён `@PreAuthorize("hasRole('ADMIN')")`.
+      - Удалён `POST /api/auth/register`; из `AuthService` убран `register`;
+        DTO `RegisterRequest` удалён.
+      - `SecurityConfig`: `@EnableMethodSecurity`, `permitAll` только на
+        `/api/auth/login|refresh|logout`, swagger и ws-пути.
+      - JWT переносит роль; `JwtAuthenticationFilter` и
+        `StompAuthChannelInterceptor` выставляют `ROLE_ADMIN`/`ROLE_USER`;
+        `UserPrincipal` расширен `UserRole role`.
+      - `WebSocketConfig`: `/ws` — plain STOMP (для JavaFX клиента),
+        `/ws-sockjs` — существующий SockJS.
+      - `AdminBootstrapRunner` + `AdminBootstrapProperties` — при старте
+        создаёт admin, если его нет. Настраивается через
+        `app.bootstrap.admin.*` / env: `ADMIN_USERNAME`, `ADMIN_EMAIL`,
+        `ADMIN_PASSWORD`, `ADMIN_DISPLAY_NAME`, `ADMIN_BOOTSTRAP_ENABLED`.
+        Дефолт: `admin / admin123 / admin@kanban.local` — **сменить в prod**.
+      - Тесты: `BaseIntegrationTest` теперь логинится под admin и создаёт
+        пользователей через `/api/admin/users`; новый
+        `AdminUserControllerTest` (create/list/403/401/409);
+        `AuthControllerTest` почищен (register-тесты удалены, добавлен
+        `me_returnsCurrentUser`).
+      - Компиляция main+test: OK. Service-тесты: OK.
+        Integration-тесты требуют Docker (Testcontainers); на машине
+        разработчика Docker не установлен — запуск отложен до среды,
+        где он есть.
+- [x] Этап 0: скаффолд клиента
+      - `build.gradle` (JavaFX 21 через `org.openjfx.javafxplugin`, Jackson,
+        spring-messaging/spring-websocket, Tyrus standalone-client,
+        SLF4J + Logback), `settings.gradle`, `gradle.properties`.
+      - Gradle wrapper 9.4.1 (скопирован из сервера), `gradlew` исполняемый.
+      - `.gitignore`, `README.md`.
+      - `ClientApplication` — точка входа JavaFX, пустое окно с заголовком
+        «Канбан» и подписью с адресом сервера.
+      - `AppConfig` — читает/создаёт `~/.kanban-client/config.properties`
+        (ключ `server.baseUrl`, дефолт `http://localhost:8080`).
+      - `util/I18n` + `resources/ru/diplom/client/i18n/messages_ru.properties`
+        — русские строки (вход, списки, доска, карточка, админ).
+      - `resources/ru/diplom/client/css/app.css` — базовая тема.
+      - `resources/logback.xml` — консольный аппендер, UTF-8.
+      - Проверено: `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 1: аутентификация клиента
+      - `model/UserRole` + `model/auth/{LoginRequest,RefreshRequest,AuthResponse,UserResponse}`
+        — record-зеркала серверных DTO.
+      - `api/ApiClient` — `HttpClient`-обёртка, Jackson (JavaTimeModule,
+        ParameterNamesModule, `FAIL_ON_UNKNOWN_PROPERTIES=false`),
+        авто-рефреш при 401 (один повтор, через supplier/BooleanSupplier).
+      - `api/ApiException`, `api/AuthExpiredException`, `api/ProblemDetail`
+        (минимальное зеркало Spring ProblemDetail).
+      - `api/AuthApi` — login/refresh/logout/me.
+      - `session/Session` — токены + профиль, потокобезопасный.
+      - `session/Services` — корневой DI-контейнер: `AppConfig`, `Session`,
+        `ApiClient`, `AuthApi`; связка refresh-колбэка.
+      - `view/SceneRouter` — переключение сцен, controllerFactory с
+        инъекцией `(SceneRouter, Services)` в конструктор.
+      - `view/LoginController` + `resources/ru/diplom/client/view/login.fxml`
+        — форма логина: логин/пароль, read-only адрес сервера, подсказка с
+        путём к `config.properties`, ссылка «нет аккаунта → к администратору»,
+        ошибки на русском.
+      - `view/BoardsPlaceholderController` + `boards-placeholder.fxml` —
+        временная заглушка после логина: приветствие с именем, кнопка
+        «Админ-панель» (только для ADMIN), кнопка «Выйти» (вызывает logout).
+      - `util/{Dialogs,FxAsync}` — Alert-обёртки, `Task`-хелпер.
+      - `ClientApplication` — стартует с `router.showLogin()`.
+      - `app.css` расширен стилями логина.
+      - Проверено: `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 2: список досок
+      - `model/BoardRole`, `model/board/{BoardMemberResponse,BoardResponse,
+        CreateBoardRequest,UpdateBoardRequest}` (record-зеркала).
+      - `api/BoardApi` — `getBoards/create/update/delete` (Jackson
+        `TypeReference<List<BoardResponse>>` для списка).
+      - `Services` расширен `boardApi()`.
+      - `view/BoardFormDialog` — единый диалог «создать/переименовать»
+        (название + описание, кнопка OK заблокирована при пустом name).
+      - `view/BoardsListController` + `resources/ru/diplom/client/view/boards-list.fxml`
+        — верхняя панель (заголовок/Админ-панель/Выйти), панель действий
+        (Создать/Переименовать/Удалить/Открыть/Обновить), `ListView`
+        с кастомной ячейкой (название + описание + число участников).
+        Двойной клик = «Открыть» (пока `Dialogs.info` «Этап 3»).
+        Подтверждение удаления через `Alert.CONFIRMATION`.
+        Корректно обрабатывается `AuthExpiredException` — возврат на логин.
+      - `SceneRouter.showBoards()` теперь грузит `boards-list.fxml`;
+        `BoardsPlaceholderController` + `boards-placeholder.fxml` удалены.
+      - `i18n/messages_ru.properties` — ключи `boards.*` (добавлены
+        `name/description/open/refresh/deleteConfirm.*/noSelection/*Error`).
+      - `app.css` — стили `.boards-root`, `.boards-list .list-cell`,
+        `.board-cell-title`.
+      - Проверено: `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 3: доска (view)
+      - Полный набор DTO для доски: `model/Priority`, `model/ActivityAction`,
+        `model/label/{LabelResponse,CreateLabelRequest}`,
+        `model/comment/{CommentResponse,CreateCommentRequest,UpdateCommentRequest}`,
+        `model/card/{CardResponse,CardDetailResponse,CreateCardRequest,
+        UpdateCardRequest,MoveCardRequest}`,
+        `model/column/{ColumnResponse,CreateColumnRequest,UpdateColumnRequest,
+        MoveColumnRequest}`,
+        `model/board/{BoardDetailResponse,AddMemberRequest}`,
+        `model/activity/ActivityResponse`.
+      - `api/BoardApi.getDetail(UUID)` + `api/LabelApi.getLabels(UUID)`;
+        `Services.labelApi()`.
+      - `view/BoardController` + `resources/ru/diplom/client/view/board.fxml`
+        — верхняя панель («Назад к доскам», название доски, число участников,
+        статус загрузки, «История» (пока заглушка), «Обновить»).
+        Контент: `ScrollPane` > `HBox` колонок; каждая колонка — `VBox`
+        с заголовком/счётчиком/WIP-индикатором и `ListView<CardResponse>`.
+        Карточка: title, chips меток (цвет из сервера), бэйдж приоритета
+        (LOW/MEDIUM/HIGH/CRITICAL — разные цвета), дедлайн, исполнитель,
+        счётчик комментариев. Колонки и карточки сортируются по `position`.
+      - `SceneRouter.showBoard(UUID)` — загружает `board.fxml`, после
+        `load()` устанавливает `boardId` и запускает `loadBoard()`;
+        `loadAndSet` теперь принимает `Consumer<Object> afterLoad`.
+      - В `BoardsListController.onOpen` заглушка заменена на
+        `router.showBoard(sel.id())`.
+      - `i18n/messages_ru.properties` — добавлены ключи `board.loading/
+        loadError/empty/wip/cards.empty/priority.*/noDueDate/noAssignee`.
+      - `app.css` — стили `.board-root/.board-scroll/.column/.column-title/
+        .column-count/.cards-list/.card/.card-title/.due-date/.assignee/
+        .label-chip/.priority-badge/.priority-LOW|MEDIUM|HIGH|CRITICAL`.
+      - Проверено: `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 4: CRUD колонок/карточек
+      - `api/{ColumnApi,CardApi,CommentApi}` + `ApiClient.delete(path, type)`.
+      - `view/ColumnFormDialog`, `view/CardCreateDialog`.
+      - `BoardController`: кнопка «Добавить колонку», MenuButton «⋮»
+        на каждой колонке (переименовать/удалить), «Добавить карточку»
+        внизу колонки, двойной клик по карточке → модалка деталей.
+      - `view/CardDetailController` (модальный `Stage` без FXML):
+        title/description/priority/dueDate/assignee(read-only),
+        метки (добавить/убрать), комментарии (добавить/изменить/удалить
+        свои). Сохранение шлёт `version`; при 409 — предупреждение
+        «карточка изменена другим пользователем» и перезагрузка.
+      - i18n ключи `column.*`, `card.*`; CSS для меню/dashed-кнопок/
+        comment-row/danger-button/label-chip-remove.
+      - `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 5: drag-and-drop карточек
+      - Переход с `ListView<CardResponse>` на `VBox` card-нод
+        внутри `ScrollPane` в `BoardController.buildColumn`.
+      - `DataFormat CARD_ID_FORMAT = application/x-kanban-card-id`
+        (через `lookupMimeType`).
+      - На card-нодах: `setOnDragDetected` (UUID в Dragboard),
+        `setOnDragOver/Dropped` — дроп в верхнюю/нижнюю половину
+        = вставить до/после карточки.
+      - На `cardsBox` — drop для пустой области / конца колонки.
+      - `computePositionAround`: left+right → среднее,
+        only-left → last+1024, only-right → first-1024, пусто → 1024;
+        перетаскиваемая карточка пропускается при поиске соседей.
+      - CSS: `.card-dragging`, `.card.drop-before/after`,
+        `.cards-box.drop-target`.
+      - `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 6: real-time STOMP
+      - `model/ws/BoardEvent` (без поля payload — MVP только триггерит
+        перезагрузку).
+      - `ws/BoardSocket`: `WebSocketStompClient` +
+        `StandardWebSocketClient`, `MappingJackson2MessageConverter`
+        с `ObjectMapper` от `ApiClient`, `ThreadPoolTaskScheduler`.
+        CONNECT `Authorization: Bearer <access>`, subscribe
+        `/topic/boards/{boardId}`, корректный `disconnect()`.
+      - `BoardController.connectSocket/disconnectSocket`: подключаемся
+        при `setBoardId`, дебаунс 250 мс перед `loadBoard()`,
+        отключаемся при back / auth expiry. Ошибки — в statusLabel.
+      - `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 7: участники + активность
+      - `BoardApi.addMember/removeMember/getActivity` — POST/DELETE
+        `/api/boards/{id}/members[/{userId}]`, GET `/activity`.
+      - `MembersController` (модальный Stage): email + ChoiceBox(EDITOR|VIEWER)
+        + список участников с «Убрать»; OWNER удалять нельзя. Reload
+        через `boardApi.getDetail` после любой мутации.
+      - `ActivityController` (модальный Stage): ListView событий
+        (локализованные `activity.action.*`), «Обновить».
+      - В шапке доски — кнопка **«Участники»** (`membersButton`),
+        кнопка «История» открывает новую модалку вместо заглушки.
+      - `i18n`: блоки `members.*`, `activity.*`, `board.membersBtn`.
+      - Сборка: `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 8: админ-панель
+      - DTO `model/admin/CreateUserRequest` (зеркало серверного DTO).
+      - `api/AdminApi.createUser/listUsers/deleteUser` — эндпоинты
+        `/api/admin/users`.
+      - `Services.adminApi()`.
+      - `AdminController` + `admin.fxml`: форма создания
+        (username/email/displayName/password/role ChoiceBox),
+        TableView пользователей (username/email/displayName/role/createdAt
+        — дата формата `dd.MM.yyyy HH:mm`, роль локализована),
+        кнопка удаления (`danger-button`) с защитой от self-delete.
+        Локальная валидация + ошибки с сервера из `ProblemDetail.detail`.
+      - `SceneRouter.showAdmin()`;
+        `BoardsListController.onAdmin` теперь вызывает роутер.
+      - `i18n`: блок `admin.*` расширен ключами
+        `deleteUser/usersList/empty/back/createdAt/loadError/createError/
+        deleteError/cannotDeleteSelf/deleteConfirm.*/validation.*`.
+      - Сборка: `./gradlew build -x test` — BUILD SUCCESSFUL.
+- [x] Этап 9: полировка, README
+      - `ClientApplication`: `Thread.setDefaultUncaughtExceptionHandler`
+        показывает `Dialogs.error` для необработанных ошибок
+        (с учётом `AuthExpiredException` и `ProblemDetail.detail`).
+      - `BoardSocket.State (CONNECTING/CONNECTED/DISCONNECTED)` +
+        `Consumer<State> onState` параметр у `connect(...)`.
+      - `BoardController.updateWsState` + `wsStatusLabel` в `board.fxml`
+        + стили `.ws-status.ws-connected|connecting|disconnected` в CSS
+        + ключи `board.ws.connecting|connected|disconnected` в i18n.
+      - `README.md` переработан: требования к JDK,
+        команды запуска/сборки, детали `config.properties`,
+        env-переменные bootstrap-админа, обзор возможностей
+        и ограничения MVP.
+      - Сборка: `./gradlew build -x test` — BUILD SUCCESSFUL.
 
-**Следующий шаг при возобновлении**: начать Этап 0 — создать
-`build.gradle`, `settings.gradle`, Gradle wrapper (скопировать из
-`diplom/server/gradle/wrapper/`), `ClientApplication`, `AppConfig`,
-пустое окно с заголовком «Kanban».
+**Следующий шаг при возобновлении**: Все 10 этапов (0–9) закрыты.
+При возобновлении работа переходит в режим «доработки по запросу»
+— функциональная проверка с живым PostgreSQL, дополнительные
+фичи сверх MVP (persisted refresh, изменение роли участника через
+новый серверный PATCH, локализация кроме ru, и т.п.).
 
 ---
 

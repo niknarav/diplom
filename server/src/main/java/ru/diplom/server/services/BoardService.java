@@ -43,8 +43,11 @@ public class BoardService {
 
     public BoardDetailResponse getBoardDetail(UUID boardId, UUID userId) {
         checkMembership(boardId, userId);
-        BoardEntity board = boardRepository.findWithDetailsById(boardId)
+        // Two separate fetches avoid Cartesian product from joining members × columns simultaneously.
+        // Hibernate L1 cache ensures both queries return the same entity instance.
+        BoardEntity board = boardRepository.findWithMembersById(boardId)
                 .orElseThrow(() -> new ResourceNotFoundException("Board not found: " + boardId));
+        boardRepository.findWithColumnsById(boardId);
         return boardMapper.toDetailResponse(board);
     }
 
@@ -157,13 +160,20 @@ public class BoardService {
     }
 
     private void createDefaultColumns(BoardEntity board) {
-        String[] names = {"To Do", "In Progress", "Done"};
-        double[] positions = {1.0, 2.0, 3.0};
+        String[] names = {
+                "К выполнению",
+                "В уточнении",
+                "В работе",
+                "Готов к Тестированию",
+                "На тестировании",
+                "На слиянии",
+                "Готово"
+        };
         for (int i = 0; i < names.length; i++) {
             BoardColumnEntity col = new BoardColumnEntity();
             col.setBoard(board);
             col.setName(names[i]);
-            col.setPosition(positions[i]);
+            col.setPosition((i + 1) * 1024.0);
             boardColumnRepository.save(col);
         }
     }

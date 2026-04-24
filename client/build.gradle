@@ -1,0 +1,64 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+group = 'ru.diplom'
+version = '0.0.1-SNAPSHOT'
+description = 'client'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+javafx {
+    version = '21.0.4'
+    modules = ['javafx.controls', 'javafx.fxml']
+}
+
+application {
+    mainModule = null
+    mainClass = 'ru.diplom.client.Launcher'
+}
+
+ext {
+    jacksonVersion = '2.18.2'
+    springVersion = '6.2.1'
+    tyrusVersion = '2.1.5'
+}
+
+dependencies {
+    implementation "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
+    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${jacksonVersion}"
+    implementation "com.fasterxml.jackson.module:jackson-module-parameter-names:${jacksonVersion}"
+
+    implementation "org.springframework:spring-messaging:${springVersion}"
+    implementation "org.springframework:spring-websocket:${springVersion}"
+    implementation 'jakarta.websocket:jakarta.websocket-api:2.2.0'
+    implementation 'jakarta.websocket:jakarta.websocket-client-api:2.2.0'
+    implementation "org.glassfish.tyrus.bundles:tyrus-standalone-client:${tyrusVersion}"
+
+    implementation 'org.slf4j:slf4j-api:2.0.16'
+    runtimeOnly 'ch.qos.logback:logback-classic:1.5.12'
+}
+
+compileJava {
+    options.compilerArgs += '-parameters'
+    options.encoding = 'UTF-8'
+}
+
+compileTestJava {
+    options.encoding = 'UTF-8'
+}
+
+run {
+    // На macOS может потребоваться headed-режим; JavaFX plugin уже добавит нужные module-path флаги.
+    systemProperty 'file.encoding', 'UTF-8'
+}

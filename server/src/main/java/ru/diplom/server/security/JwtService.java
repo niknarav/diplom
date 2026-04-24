@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.diplom.server.models.UserEntity;
+import ru.diplom.server.models.enums.UserRole;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
@@ -45,6 +46,11 @@ public class JwtService {
     public UUID extractUserId(String token) {
         String userId = getClaims(token).get("userId", String.class);
         return UUID.fromString(userId);
+    }
+
+    public UserRole extractRole(String token) {
+        String role = getClaims(token).get("role", String.class);
+        return role != null ? UserRole.valueOf(role) : UserRole.USER;
     }
 
     public boolean isTokenValid(String token) {

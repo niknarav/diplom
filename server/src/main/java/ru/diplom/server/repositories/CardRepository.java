@@ -16,4 +16,13 @@ public interface CardRepository extends JpaRepository<CardEntity, UUID> {
 
     @Query("SELECT MAX(c.position) FROM CardEntity c WHERE c.column.id = :columnId")
     Optional<Double> findMaxPositionByColumnId(UUID columnId);
+
+    @Query("SELECT c FROM CardEntity c " +
+            "JOIN FETCH c.column col " +
+            "JOIN FETCH col.board b " +
+            "LEFT JOIN FETCH c.assignee " +
+            "LEFT JOIN FETCH c.createdBy " +
+            "WHERE c.assignee.id = :userId " +
+            "ORDER BY b.name ASC, col.position ASC, c.position ASC")
+    List<CardEntity> findByAssigneeIdWithDetails(UUID userId);
 }

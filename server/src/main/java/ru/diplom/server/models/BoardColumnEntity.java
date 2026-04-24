@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Getter
@@ -40,7 +40,7 @@ public class BoardColumnEntity {
 
     @OneToMany(mappedBy = "column", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
-    private List<CardEntity> cards = new ArrayList<>();
+    private Set<CardEntity> cards = new LinkedHashSet<>();
 
     @PrePersist
     void onCreate() {

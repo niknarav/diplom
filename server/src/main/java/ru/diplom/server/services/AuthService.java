@@ -9,8 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.diplom.server.dto.auth.AuthResponse;
 import ru.diplom.server.dto.auth.LoginRequest;
 import ru.diplom.server.dto.auth.RefreshRequest;
-import ru.diplom.server.dto.auth.RegisterRequest;
-import ru.diplom.server.exceptions.ConflictException;
 import ru.diplom.server.exceptions.ForbiddenException;
 import ru.diplom.server.exceptions.ResourceNotFoundException;
 import ru.diplom.server.mappers.UserMapper;
@@ -35,25 +33,6 @@ public class AuthService {
 
     @Value("${jwt.refresh-expiration}")
     private long refreshExpiration;
-
-    @Transactional
-    public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByUsername(request.username())) {
-            throw new ConflictException("Username already taken: " + request.username());
-        }
-        if (userRepository.existsByEmail(request.email())) {
-            throw new ConflictException("Email already registered: " + request.email());
-        }
-
-        UserEntity user = new UserEntity();
-        user.setUsername(request.username());
-        user.setEmail(request.email());
-        user.setPassword(passwordEncoder.encode(request.password()));
-        user.setDisplayName(request.displayName());
-        userRepository.save(user);
-
-        return buildAuthResponse(user);
-    }
 
     @Transactional
     public AuthResponse login(LoginRequest request) {

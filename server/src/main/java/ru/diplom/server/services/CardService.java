@@ -22,6 +22,7 @@ import ru.diplom.server.websocket.events.CardDeletedEvent;
 import ru.diplom.server.websocket.events.CardMovedEvent;
 import ru.diplom.server.websocket.events.CardUpdatedEvent;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -65,6 +66,22 @@ public class CardService {
         CardResponse response = cardMapper.toResponse(card);
         eventPublisher.publishEvent(new CardCreatedEvent(this, boardId, userId, response));
         return response;
+    }
+
+    public List<AssignedCardResponse> getMyAssignedCards(UUID userId) {
+        return cardRepository.findByAssigneeIdWithDetails(userId).stream()
+                .map(card -> {
+                    BoardColumnEntity col = card.getColumn();
+                    return new AssignedCardResponse(
+                            cardMapper.toResponse(card),
+                            col.getBoard().getId(),
+                            col.getBoard().getName(),
+                            col.getId(),
+                            col.getName(),
+                            col.getPosition()
+                    );
+                })
+                .toList();
     }
 
     public CardDetailResponse getCardDetail(UUID cardId, UUID userId) {

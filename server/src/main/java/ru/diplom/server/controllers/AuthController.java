@@ -21,13 +21,6 @@ public class AuthController {
     private final AuthService authService;
     private final UserMapper userMapper;
 
-    @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Register a new user")
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
-        return authService.register(request);
-    }
-
     @PostMapping("/login")
     @Operation(summary = "Login with username and password")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {

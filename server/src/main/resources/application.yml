@@ -3,8 +3,8 @@ spring:
     name: server
   datasource:
     url: jdbc:postgresql://localhost:5432/kanban
-    username: ${DB_USERNAME:kanban}
-    password: ${DB_PASSWORD:kanban}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -26,6 +26,15 @@ jwt:
 
 server:
   port: 8080
+
+app:
+  bootstrap:
+    admin:
+      enabled: ${ADMIN_BOOTSTRAP_ENABLED:true}
+      username: ${ADMIN_USERNAME:admin}
+      email: ${ADMIN_EMAIL:admin@kanban.local}
+      password: ${ADMIN_PASSWORD:admin123}
+      display-name: ${ADMIN_DISPLAY_NAME:Administrator}
 
 springdoc:
   api-docs:

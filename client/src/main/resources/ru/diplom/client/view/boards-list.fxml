@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.diplom.client.view.BoardsListController"
+      spacing="12" prefWidth="760" prefHeight="520" styleClass="boards-root">
+    <padding><Insets top="14" right="18" bottom="14" left="18"/></padding>
+
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label fx:id="titleLabel" styleClass="app-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="myCardsButton" text="%mycards.button" onAction="#onMyCards"/>
+        <Button fx:id="inquiryButton" text="%ticket.inquiry.button" onAction="#onInquiry"/>
+        <Button fx:id="ticketsButton" text="%admin.tickets" onAction="#onTickets"/>
+        <Button fx:id="adminButton" text="%boards.admin" onAction="#onAdmin"/>
+        <Button fx:id="logoutButton" text="%boards.logout" onAction="#onLogout"/>
+    </HBox>
+
+    <Separator/>
+
+    <HBox alignment="CENTER_LEFT" spacing="8">
+        <Button fx:id="createButton" text="%boards.create" onAction="#onCreate" styleClass="primary-button"/>
+        <Button fx:id="renameButton" text="%boards.rename" onAction="#onRename"/>
+        <Button fx:id="deleteButton" text="%boards.delete" onAction="#onDelete"/>
+        <Button fx:id="openButton" text="%boards.open" onAction="#onOpen"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="statusLabel" styleClass="hint"/>
+        <Button fx:id="refreshButton" text="%boards.refresh" onAction="#onRefresh"/>
+    </HBox>
+
+    <StackPane VBox.vgrow="ALWAYS">
+        <ListView fx:id="boardsList" styleClass="boards-list"/>
+        <Label fx:id="emptyLabel" text="%boards.empty" styleClass="hint" visible="false" managed="false"/>
+    </StackPane>
+</VBox>

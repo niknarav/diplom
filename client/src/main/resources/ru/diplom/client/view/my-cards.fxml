@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.diplom.client.view.MyCardsController"
+      spacing="10" prefWidth="1000" prefHeight="640" styleClass="board-root">
+    <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Button fx:id="backButton" text="%mycards.back" onAction="#onBack"/>
+        <Label fx:id="titleLabel" styleClass="app-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="statusLabel" styleClass="hint"/>
+        <Button fx:id="refreshButton" text="%mycards.refresh" onAction="#onRefresh"/>
+    </HBox>
+
+    <Separator/>
+
+    <StackPane VBox.vgrow="ALWAYS">
+        <ScrollPane fitToHeight="true" pannable="true" styleClass="board-scroll"
+                    hbarPolicy="AS_NEEDED" vbarPolicy="NEVER">
+            <HBox fx:id="columnsBox" spacing="12" styleClass="board-columns">
+                <padding><Insets top="6" right="6" bottom="6" left="6"/></padding>
+            </HBox>
+        </ScrollPane>
+        <Label fx:id="emptyLabel" text="%mycards.empty" styleClass="hint" managed="false" visible="false"/>
+    </StackPane>
+</VBox>

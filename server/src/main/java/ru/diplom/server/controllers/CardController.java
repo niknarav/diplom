@@ -11,6 +11,7 @@ import ru.diplom.server.security.CurrentUser;
 import ru.diplom.server.security.UserPrincipal;
 import ru.diplom.server.services.CardService;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -19,6 +20,12 @@ import java.util.UUID;
 public class CardController {
 
     private final CardService cardService;
+
+    @GetMapping("/api/me/cards")
+    @Operation(summary = "List cards assigned to the current user across all boards")
+    public List<AssignedCardResponse> getMyAssignedCards(@CurrentUser UserPrincipal principal) {
+        return cardService.getMyAssignedCards(principal.id());
+    }
 
     @PostMapping("/api/columns/{columnId}/cards")
     @ResponseStatus(HttpStatus.CREATED)

@@ -1,0 +1,316 @@
+.root {
+    -fx-font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #f4f6f8;
+}
+
+.app-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2937;
+}
+
+/* Экран логина */
+.login-root {
+    -fx-background-color: #eef1f5;
+}
+
+.login-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 12, 0.1, 0, 2);
+}
+
+.login-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2937;
+}
+
+.server-value {
+    -fx-text-fill: #374151;
+    -fx-font-family: "JetBrains Mono", "Menlo", monospace;
+    -fx-font-size: 12px;
+}
+
+.hint {
+    -fx-text-fill: #6b7280;
+    -fx-font-size: 11px;
+}
+
+.error-label {
+    -fx-text-fill: #b91c1c;
+    -fx-font-size: 12px;
+}
+
+.primary-button {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-padding: 6 16 6 16;
+}
+
+.primary-button:hover {
+    -fx-background-color: #1d4ed8;
+}
+
+.primary-button:disabled {
+    -fx-background-color: #9ca3af;
+}
+
+.link-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #2563eb;
+    -fx-padding: 4 6 4 6;
+    -fx-cursor: hand;
+    -fx-font-size: 12px;
+    -fx-underline: true;
+}
+
+.link-button:hover {
+    -fx-text-fill: #1d4ed8;
+}
+
+/* Экран списка досок */
+.boards-root {
+    -fx-background-color: #f4f6f8;
+}
+
+.boards-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #e5e7eb transparent;
+    -fx-padding: 4 4 4 4;
+}
+
+.boards-list .list-cell:selected {
+    -fx-background-color: #dbeafe;
+}
+
+.boards-list .list-cell:hover {
+    -fx-background-color: #eff6ff;
+}
+
+.board-cell-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-text-fill: #111827;
+}
+
+/* Экран доски */
+.board-root {
+    -fx-background-color: #f4f6f8;
+}
+.board-scroll {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+}
+.board-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+.column {
+    -fx-background-color: #eef2f7;
+    -fx-background-radius: 8;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 8;
+}
+.column-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-text-fill: #111827;
+}
+.column-count {
+    -fx-background-color: #d1d5db;
+    -fx-background-radius: 10;
+    -fx-padding: 1 8 1 8;
+    -fx-font-size: 11px;
+    -fx-text-fill: #374151;
+}
+.cards-list {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+.cards-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 4 0 4 0;
+}
+.cards-list .list-cell:selected { -fx-background-color: transparent; }
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 6;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.04), 4, 0, 0, 1);
+}
+.card-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-text-fill: #111827;
+}
+.due-date {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6b7280;
+}
+.assignee {
+    -fx-font-size: 11px;
+    -fx-text-fill: #1f2937;
+}
+.label-chip {
+    -fx-background-color: #94a3b8;
+    -fx-text-fill: white;
+    -fx-background-radius: 4;
+    -fx-padding: 1 6 1 6;
+    -fx-font-size: 11px;
+}
+.priority-badge {
+    -fx-background-radius: 4;
+    -fx-padding: 1 6 1 6;
+    -fx-font-size: 11px;
+    -fx-text-fill: white;
+}
+.priority-LOW      { -fx-background-color: #9ca3af; }
+.priority-MEDIUM   { -fx-background-color: #3b82f6; }
+.priority-HIGH     { -fx-background-color: #f59e0b; }
+.priority-CRITICAL { -fx-background-color: #dc2626; }
+
+/* Кнопка смены статуса на карточке (все доски + «Мои задачи») */
+.card-status-menu {
+    -fx-background-color: #f1f5f9;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 2 8 2 8;
+    -fx-font-size: 11px;
+    -fx-text-fill: #374151;
+    -fx-cursor: hand;
+}
+.card-status-menu:hover {
+    -fx-background-color: #e2e8f0;
+    -fx-border-color: #94a3b8;
+}
+.card-status-menu .arrow,
+.card-status-menu .arrow-button { -fx-padding: 0; }
+.card-status-menu .arrow-button { visibility: hidden; -fx-padding: 0; -fx-pref-width: 0; }
+
+/* Экран «Мои задачи» — подпись доски под заголовком колонки */
+.column-board-name {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6b7280;
+    -fx-padding: 0 0 4 0;
+}
+
+/* CRUD-элементы доски */
+.column-menu {
+    -fx-background-color: transparent;
+    -fx-padding: 0 6 0 6;
+    -fx-font-size: 14px;
+    -fx-text-fill: #6b7280;
+}
+.column-menu:hover { -fx-background-color: #e5e7eb; -fx-background-radius: 4; }
+.column-menu .arrow, .column-menu .arrow-button { -fx-padding: 0; }
+.column-menu .arrow-button { visibility: hidden; -fx-padding: 0; -fx-pref-width: 0; }
+
+.column-add-card {
+    -fx-background-color: transparent;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 6;
+    -fx-border-style: dashed;
+    -fx-text-fill: #475569;
+    -fx-padding: 6 10 6 10;
+}
+.column-add-card:hover { -fx-background-color: #e2e8f0; }
+
+/* Окно деталей карточки */
+.card-detail-root { -fx-background-color: #ffffff; }
+.section-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-text-fill: #1f2937;
+}
+.comment-row {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 6;
+    -fx-padding: 6 8 6 8;
+}
+.label-chip-remove {
+    -fx-background-color: transparent;
+    -fx-text-fill: #b91c1c;
+    -fx-font-weight: bold;
+    -fx-padding: 0 4 0 4;
+    -fx-min-width: 0;
+}
+.label-chip-remove:hover { -fx-background-color: #fee2e2; -fx-background-radius: 4; }
+
+.danger-button {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #991b1b;
+    -fx-background-radius: 6;
+    -fx-padding: 6 14 6 14;
+}
+.danger-button:hover { -fx-background-color: #fecaca; }
+
+/* Drag-and-drop карточек */
+.cards-box {
+    -fx-padding: 4 0 4 0;
+}
+.cards-scroll {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+}
+.cards-scroll > .viewport { -fx-background-color: transparent; }
+.cards-box.drop-target {
+    -fx-background-color: #e0f2fe;
+    -fx-background-radius: 6;
+    -fx-border-color: #38bdf8;
+    -fx-border-style: dashed;
+    -fx-border-radius: 6;
+}
+.card-dragging {
+    -fx-opacity: 0.5;
+}
+.card.drop-before {
+    -fx-border-color: #2563eb transparent transparent transparent;
+    -fx-border-width: 3 0 0 0;
+}
+.card.drop-after {
+    -fx-border-color: transparent transparent #2563eb transparent;
+    -fx-border-width: 0 0 3 0;
+}
+
+/* Модалки (Dialog/Alert/TextInputDialog) — принудительно светлая тема,
+   чтобы на macOS в dark mode фон не становился чёрным. */
+.dialog-pane {
+    -fx-background-color: #f4f6f8;
+}
+.dialog-pane > .content.label,
+.dialog-pane .content,
+.dialog-pane > .button-bar,
+.dialog-pane .header-panel {
+    -fx-background-color: transparent;
+    -fx-text-fill: #111827;
+}
+.dialog-pane .label {
+    -fx-text-fill: #111827;
+}
+
+/* Индикатор STOMP-соединения */
+.ws-status {
+    -fx-font-size: 11px;
+    -fx-padding: 2 8 2 8;
+    -fx-background-radius: 10;
+}
+.ws-status.ws-connecting {
+    -fx-text-fill: #92400e;
+    -fx-background-color: #fef3c7;
+}
+.ws-status.ws-connected {
+    -fx-text-fill: #065f46;
+    -fx-background-color: #d1fae5;
+}
+.ws-status.ws-disconnected {
+    -fx-text-fill: #991b1b;
+    -fx-background-color: #fee2e2;
+}

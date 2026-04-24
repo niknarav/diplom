@@ -12,6 +12,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import ru.diplom.server.models.enums.UserRole;
 import ru.diplom.server.security.JwtService;
 import ru.diplom.server.security.UserPrincipal;
 
@@ -35,9 +36,10 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
                     try {
                         String username = jwtService.extractUsername(token);
                         var userId = jwtService.extractUserId(token);
-                        var principal = new UserPrincipal(userId, username);
+                        UserRole role = jwtService.extractRole(token);
+                        var principal = new UserPrincipal(userId, username, role);
                         var auth = new UsernamePasswordAuthenticationToken(
-                                principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                                principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
                         accessor.setUser(auth);
                     } catch (Exception e) {
                         log.debug("Failed to authenticate WebSocket connection: {}", e.getMessage());
