@@ -28,7 +28,7 @@ public class ClientApplication extends Application {
 
     @Override
     public void start(Stage stage) {
-        stage.setMinWidth(540);так
+        stage.setMinWidth(540);
         stage.setMinHeight(420);
         var router = new SceneRouter(stage, services);
         router.showLogin();
