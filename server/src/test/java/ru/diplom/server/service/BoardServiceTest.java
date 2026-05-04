@@ -79,7 +79,7 @@ class BoardServiceTest {
 
         boardService.createBoard(new CreateBoardRequest("Board", null), userId);
 
-        verify(boardColumnRepository, times(3)).save(any());
+        verify(boardColumnRepository, times(7)).save(any());
     }
 
     @Test

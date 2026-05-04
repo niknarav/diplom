@@ -44,6 +44,12 @@ public class UserTicketService {
                 .stream().map(this::toResponse).toList();
     }
 
+    public List<UserTicketResponse> listCompleted() {
+        return ticketRepository
+                .findByStatusInOrderByCreatedAtDesc(List.of(TicketStatus.RESOLVED, TicketStatus.REJECTED))
+                .stream().map(this::toResponse).toList();
+    }
+
     @Transactional
     public UserTicketResponse resolve(UUID ticketId, ResolveTicketRequest req) {
         var ticket = load(ticketId);

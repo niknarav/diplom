@@ -42,11 +42,16 @@ public class SceneRouter {
 
     public void showBoards() {
         stage.setMaximized(true);
-        loadAndSet("/ru/diplom/client/view/boards-list.fxml", null);
+        loadAndSet("/ru/diplom/client/view/dashboard.fxml", null);
     }
 
     public void showAdmin() {
         loadAndSet("/ru/diplom/client/view/admin.fxml", null);
+    }
+
+    public void showTickets() {
+        stage.setMaximized(true);
+        loadAndSet("/ru/diplom/client/view/tickets.fxml", null);
     }
 
     public void showMyCards() {

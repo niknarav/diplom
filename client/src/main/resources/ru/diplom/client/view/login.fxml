@@ -12,46 +12,87 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx/21"
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="ru.diplom.client.view.LoginController"
-           styleClass="login-root"
-           prefWidth="540" prefHeight="380">
-    <VBox alignment="CENTER" spacing="16" maxWidth="380" styleClass="login-card">
-        <padding><Insets top="28" right="32" bottom="28" left="32"/></padding>
+<HBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.diplom.client.view.LoginController"
+      prefWidth="860" prefHeight="540" styleClass="login-split-root">
 
-        <Label text="%login.title" styleClass="login-title"/>
+    <!-- ══ Brand panel (left) ══ -->
+    <VBox styleClass="login-brand" prefWidth="360" minWidth="320" alignment="CENTER" spacing="0">
+        <padding><Insets top="48" right="40" bottom="48" left="48"/></padding>
 
-        <GridPane hgap="10" vgap="10">
-            <columnConstraints>
-                <ColumnConstraints minWidth="96" prefWidth="110"/>
-                <ColumnConstraints hgrow="ALWAYS"/>
-            </columnConstraints>
+        <!-- Logo -->
+        <HBox alignment="CENTER_LEFT" spacing="12">
+            <Label text="▦" styleClass="login-brand-icon"/>
+            <Label text="Tablo" styleClass="login-brand-name"/>
+        </HBox>
 
-            <Label text="%login.username" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-            <TextField fx:id="usernameField" promptText="%login.username"
-                       GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Region VBox.vgrow="ALWAYS" minHeight="40"/>
 
-            <Label text="%login.password" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-            <PasswordField fx:id="passwordField" promptText="%login.password"
-                           GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-        </GridPane>
+        <!-- Tagline -->
+        <Label text="Управляйте проектами" styleClass="login-brand-tagline" wrapText="true"/>
+        <Label text="эффективно" styleClass="login-brand-tagline" wrapText="true"/>
+        <Region minHeight="12"/>
+        <Label text="Создавайте доски, назначайте задачи, отслеживайте прогресс команды в реальном времени."
+               styleClass="login-brand-sub" wrapText="true"/>
 
-        <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
+        <Region VBox.vgrow="ALWAYS" minHeight="40"/>
 
-        <HBox alignment="CENTER_RIGHT" spacing="10">
-            <Region HBox.hgrow="ALWAYS"/>
+        <!-- Decorative bullets -->
+        <VBox spacing="12" styleClass="login-features">
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="✓" styleClass="login-check"/>
+                <Label text="Канбан-доски и колонки" styleClass="login-feature-text"/>
+            </HBox>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="✓" styleClass="login-check"/>
+                <Label text="Назначение задач и дедлайны" styleClass="login-feature-text"/>
+            </HBox>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="✓" styleClass="login-check"/>
+                <Label text="Обновления в реальном времени" styleClass="login-feature-text"/>
+            </HBox>
+        </VBox>
+    </VBox>
+
+    <!-- ══ Form panel (right) ══ -->
+    <StackPane HBox.hgrow="ALWAYS" styleClass="login-form-panel">
+        <VBox alignment="CENTER" maxWidth="360" styleClass="login-card" spacing="20">
+            <padding><Insets top="36" right="36" bottom="36" left="36"/></padding>
+
+            <VBox spacing="6">
+                <Label text="%login.title" styleClass="login-title"/>
+                <Label text="Войдите, чтобы продолжить" styleClass="login-subtitle"/>
+            </VBox>
+
+            <GridPane hgap="0" vgap="14">
+                <columnConstraints>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+
+                <VBox spacing="6" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                    <Label text="%login.username" styleClass="login-field-label"/>
+                    <TextField fx:id="usernameField" promptText="%login.username" styleClass="login-field"/>
+                </VBox>
+
+                <VBox spacing="6" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                    <Label text="%login.password" styleClass="login-field-label"/>
+                    <PasswordField fx:id="passwordField" promptText="%login.password" styleClass="login-field"/>
+                </VBox>
+            </GridPane>
+
+            <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
+
             <Button fx:id="submitButton" text="%login.submit"
                     defaultButton="true" onAction="#onSubmit"
-                    styleClass="primary-button"/>
-        </HBox>
+                    styleClass="login-submit-btn" maxWidth="Infinity"/>
 
-        <HBox spacing="8" alignment="CENTER">
-            <Button fx:id="noAccountButton" text="%login.noAccountHint"
-                    onAction="#onNoAccount" styleClass="link-button"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="resetPasswordButton" text="%login.resetPassword"
-                    onAction="#onResetPassword" styleClass="link-button"/>
-        </HBox>
-    </VBox>
-</StackPane>
+            <HBox spacing="8" alignment="CENTER">
+                <Button fx:id="noAccountButton"    text="%login.noAccountHint"  onAction="#onNoAccount"    styleClass="link-button"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="resetPasswordButton" text="%login.resetPassword" onAction="#onResetPassword" styleClass="link-button"/>
+            </HBox>
+        </VBox>
+    </StackPane>
+
+</HBox>

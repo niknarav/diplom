@@ -14,54 +14,50 @@ import ru.diplom.client.session.Services;
 import ru.diplom.client.util.FxAsync;
 import ru.diplom.client.util.I18n;
 
-import java.util.List;
-
 /**
  * Модальное окно подачи заявки.
- * Режим «гость» (с экрана входа): типы NEW_ACCOUNT / RESET_PASSWORD, логин вводится вручную.
- * Режим «пользователь» (из системы): только тип INQUIRY, логин подставляется автоматически.
+ * Гость (с экрана входа): NEW_ACCOUNT / RESET_PASSWORD, логин вводится вручную.
+ * Авторизованный пользователь: только INQUIRY, логин подставляется автоматически.
  */
 public final class SubmitTicketDialog {
 
-    /** Открыть с экрана входа (без аутентификации). */
     public static void open(Stage owner, Services services, TicketType preselectedType) {
         new SubmitTicketDialog(owner, services, preselectedType, null).show();
     }
 
-    /** Открыть из-под авторизованного пользователя — только тип «Обращение». */
     public static void openInquiry(Stage owner, Services services) {
         var user = services.session().user();
-        var username = user != null
-                ? (user.username() != null ? user.username() : "")
-                : "";
+        var username = user != null ? (user.username() != null ? user.username() : "") : "";
         new SubmitTicketDialog(owner, services, TicketType.INQUIRY, username).show();
     }
 
+    // ── fields ────────────────────────────────────────────────────────────────
+
     private final Stage stage;
     private final Services services;
-    private final String lockedUsername; // не null → поле логина заблокировано
+    private final String lockedUsername;
 
-    private final ChoiceBox<TicketType> typeBox = new ChoiceBox<>();
-    private final TextField usernameField = new TextField();
-    private final TextField contactField = new TextField();
-    private final TextArea commentArea = new TextArea();
-    private final Button submitButton = new Button(I18n.t("ticket.submit"));
-    private final Button cancelButton = new Button(I18n.t("common.cancel"));
-    private final Label statusLabel = new Label();
+    private final ChoiceBox<TicketType> typeBox     = new ChoiceBox<>();
+    private final TextField  usernameField           = new TextField();
+    private final TextField  contactField            = new TextField();
+    private final TextArea   commentArea             = new TextArea();
+    private final Button     submitButton            = new Button(I18n.t("ticket.submit"));
+    private final Button     cancelButton            = new Button(I18n.t("common.cancel"));
+    private final Label      statusLabel             = new Label();
+    private final Label      successIcon             = new Label("✓");
 
     private SubmitTicketDialog(Stage owner, Services services,
                                TicketType preselectedType, String lockedUsername) {
-        this.services = services;
+        this.services       = services;
         this.lockedUsername = lockedUsername;
 
-        this.stage = new Stage();
+        stage = new Stage();
         stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setTitle(I18n.t("ticket.dialog.title"));
         stage.setResizable(false);
 
         if (lockedUsername != null) {
-            // Авторизованный пользователь — только «Обращение»
             typeBox.getItems().setAll(TicketType.INQUIRY);
             typeBox.setValue(TicketType.INQUIRY);
             typeBox.setDisable(true);
@@ -81,73 +77,150 @@ public final class SubmitTicketDialog {
         });
 
         usernameField.setPromptText(I18n.t("ticket.username.hint"));
-        contactField.setPromptText(I18n.t("ticket.contact.hint"));
-        commentArea.setPromptText(I18n.t("ticket.comment.hint"));
+        contactField .setPromptText(I18n.t("ticket.contact.hint"));
+        commentArea  .setPromptText(I18n.t("ticket.comment.hint"));
         commentArea.setPrefRowCount(4);
         commentArea.setWrapText(true);
 
-        submitButton.getStyleClass().add("primary-button");
         submitButton.setOnAction(e -> onSubmit());
         cancelButton.setOnAction(e -> stage.close());
 
-        stage.setScene(new Scene(buildRoot(), 420, 380));
+        stage.setScene(new Scene(buildRoot(), 460, 500));
         var css = getClass().getResource("/ru/diplom/client/css/app.css");
         if (css != null) stage.getScene().getStylesheets().add(css.toExternalForm());
     }
 
     private javafx.scene.Parent buildRoot() {
-        var grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        var col0 = new ColumnConstraints();
-        col0.setMinWidth(110);
-        col0.setHalignment(javafx.geometry.HPos.RIGHT);
-        var col1 = new ColumnConstraints();
-        col1.setHgrow(Priority.ALWAYS);
-        grid.getColumnConstraints().addAll(col0, col1);
 
-        grid.add(new Label(I18n.t("ticket.type")), 0, 0);
-        grid.add(typeBox, 1, 0);
-        GridPane.setFillWidth(typeBox, true);
-        typeBox.setMaxWidth(Double.MAX_VALUE);
+        // ── Dark header ────────────────────────────────────────────────────────
+        var logoIcon = new Label("▦");
+        logoIcon.setStyle("-fx-font-size:18px; -fx-text-fill:#3b82f6;");
 
-        grid.add(new Label(I18n.t("ticket.username")), 0, 1);
-        grid.add(usernameField, 1, 1);
-
-        grid.add(new Label(I18n.t("ticket.contact")), 0, 2);
-        grid.add(contactField, 1, 2);
-
-        grid.add(new Label(I18n.t("ticket.comment")), 0, 3);
-        grid.add(commentArea, 1, 3);
-
-        statusLabel.getStyleClass().add("error-label");
-        statusLabel.setWrapText(true);
+        var titleLbl = new Label(I18n.t("ticket.dialog.title"));
+        titleLbl.setStyle("-fx-font-size:16px; -fx-font-weight:bold; -fx-text-fill:white;");
 
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        var buttons = new HBox(8, spacer, cancelButton, submitButton);
+
+        typeBox.getStyleClass().add("ticket-dialog-typebox");
+        typeBox.setMaxWidth(Double.MAX_VALUE);
+
+        var headerLeft = new HBox(10, logoIcon, titleLbl);
+        headerLeft.setAlignment(Pos.CENTER_LEFT);
+
+        var header = new VBox(10, headerLeft, buildTypeRow());
+        header.setStyle("-fx-background-color:#1e293b;");
+        header.setPadding(new Insets(18, 20, 18, 20));
+
+        // ── Form body ──────────────────────────────────────────────────────────
+        var body = new VBox(16);
+        body.setPadding(new Insets(20, 24, 8, 24));
+        body.setStyle("-fx-background-color:white;");
+
+        body.getChildren().addAll(
+                field(I18n.t("ticket.username"),
+                        I18n.t("ticket.username.hint") + (lockedUsername == null ? " *" : ""),
+                        usernameField),
+                field(I18n.t("ticket.contact"),
+                        I18n.t("ticket.contact.hint"),
+                        contactField),
+                commentField()
+        );
+
+        // ── Success banner (скрыт изначально) ─────────────────────────────────
+        successIcon.setStyle("-fx-font-size:24px; -fx-text-fill:#065f46;");
+        successIcon.setVisible(false);
+        successIcon.setManaged(false);
+
+        var successText = new Label(I18n.t("ticket.submitted"));
+        successText.setWrapText(true);
+        successText.setStyle("-fx-text-fill:#065f46; -fx-font-size:13px;");
+        var successBanner = new HBox(12, successIcon, successText);
+        successBanner.setAlignment(Pos.CENTER_LEFT);
+        successBanner.setStyle("-fx-background-color:#d1fae5; -fx-background-radius:8; -fx-padding:12 16 12 16;");
+        successBanner.setVisible(false);
+        successBanner.setManaged(false);
+
+        // Статус ошибки
+        statusLabel.getStyleClass().add("error-label");
+        statusLabel.setWrapText(true);
+
+        body.getChildren().addAll(statusLabel, successBanner);
+
+        // ── Bottom bar ─────────────────────────────────────────────────────────
+        submitButton.getStyleClass().add("primary-button");
+        submitButton.setPadding(new Insets(8, 20, 8, 20));
+        cancelButton.setPadding(new Insets(8, 16, 8, 16));
+
+        var btnSpacer = new Region();
+        HBox.setHgrow(btnSpacer, Priority.ALWAYS);
+        var buttons = new HBox(8, btnSpacer, cancelButton, submitButton);
         buttons.setAlignment(Pos.CENTER_RIGHT);
+        buttons.setPadding(new Insets(14, 24, 18, 24));
+        buttons.setStyle("-fx-background-color:white; -fx-border-color:#e5e7eb transparent transparent transparent; -fx-border-width:1 0 0 0;");
 
-        var root = new VBox(12, grid, statusLabel, buttons);
-        root.setPadding(new Insets(16));
-        VBox.setVgrow(grid, Priority.ALWAYS);
-        return root;
+        // Сохраняем ссылки чтобы управлять ими из onSubmit
+        body.getProperties().put("successBanner", successBanner);
+
+        VBox.setVgrow(body, Priority.ALWAYS);
+        return new VBox(header, body, buttons);
     }
 
-    private void show() {
-        stage.show();
+    /** Строка с типом заявки — в шапке. */
+    private HBox buildTypeRow() {
+        var typeLbl = new Label(I18n.t("ticket.type"));
+        typeLbl.setStyle("-fx-text-fill:#94a3b8; -fx-font-size:12px;");
+        typeBox.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(typeBox, Priority.ALWAYS);
+        var row = new HBox(10, typeLbl, typeBox);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
     }
+
+    /** Вертикальный блок: label + hint + control. */
+    private VBox field(String label, String hint, Control control) {
+        var lbl = new Label(label);
+        lbl.setStyle("-fx-font-weight:bold; -fx-font-size:12px; -fx-text-fill:#374151;");
+
+        control.setMaxWidth(Double.MAX_VALUE);
+        control.getStyleClass().add("login-field");
+
+        var box = new VBox(5, lbl, control);
+        if (hint != null && !hint.isBlank()) {
+            var hintLbl = new Label(hint);
+            hintLbl.setStyle("-fx-font-size:11px; -fx-text-fill:#9ca3af;");
+            box.getChildren().add(hintLbl);
+        }
+        return box;
+    }
+
+    /** Поле комментария (TextArea занимает больше места). */
+    private VBox commentField() {
+        var lbl = new Label(I18n.t("ticket.comment"));
+        lbl.setStyle("-fx-font-weight:bold; -fx-font-size:12px; -fx-text-fill:#374151;");
+
+        commentArea.setMaxWidth(Double.MAX_VALUE);
+        commentArea.setStyle(
+                "-fx-background-color:white; -fx-border-color:#d1d5db; " +
+                "-fx-border-radius:8; -fx-background-radius:8; -fx-font-size:13px;");
+        VBox.setVgrow(commentArea, Priority.ALWAYS);
+
+        return new VBox(5, lbl, commentArea);
+    }
+
+    private void show() { stage.show(); }
 
     private void onSubmit() {
-        var type = typeBox.getValue();
-        var username = usernameField.getText() == null ? "" : usernameField.getText().trim();
-        var contact = contactField.getText() == null ? "" : contactField.getText().trim();
-        var comment = commentArea.getText() == null ? "" : commentArea.getText().trim();
+        var type     = typeBox.getValue();
+        var username = trim(usernameField.getText());
+        var contact  = trim(contactField.getText());
+        var comment  = trim(commentArea.getText());
 
         if (username.isEmpty()) {
             statusLabel.setText(I18n.t("ticket.username.required"));
             return;
         }
+        statusLabel.setText("");
 
         setBusy(true);
         FxAsync.run(
@@ -157,16 +230,27 @@ public final class SubmitTicketDialog {
                                 comment.isEmpty() ? null : comment)),
                 result -> {
                     setBusy(false);
-                    statusLabel.getStyleClass().remove("error-label");
-                    statusLabel.getStyleClass().add("hint");
-                    statusLabel.setText(I18n.t("ticket.submitted"));
+                    statusLabel.setText("");
                     submitButton.setDisable(true);
                     cancelButton.setText(I18n.t("common.close"));
+
+                    // показываем успех
+                    successIcon.setVisible(true);
+                    successIcon.setManaged(true);
+                    var scene = stage.getScene();
+                    if (scene != null) {
+                        var banner = findSuccessBanner(scene.getRoot());
+                        if (banner != null) {
+                            banner.setVisible(true);
+                            banner.setManaged(true);
+                        }
+                    }
                 },
                 err -> {
                     setBusy(false);
                     String msg;
-                    if (err instanceof ApiException api && api.problem() != null
+                    if (err instanceof ApiException api
+                            && api.problem() != null
                             && api.problem().detail() != null) {
                         msg = api.problem().detail();
                     } else {
@@ -178,11 +262,28 @@ public final class SubmitTicketDialog {
 
     private void setBusy(boolean busy) {
         submitButton.setDisable(busy);
+        contactField.setDisable(busy);
+        commentArea.setDisable(busy);
         if (lockedUsername == null) {
             usernameField.setDisable(busy);
             typeBox.setDisable(busy);
         }
-        contactField.setDisable(busy);
-        commentArea.setDisable(busy);
+    }
+
+    /** Ищем successBanner по дереву нод (хранится как property). */
+    private static javafx.scene.Parent findSuccessBanner(javafx.scene.Parent root) {
+        for (var node : root.getChildrenUnmodifiable()) {
+            if (node instanceof javafx.scene.Parent p) {
+                var val = p.getProperties().get("successBanner");
+                if (val instanceof javafx.scene.Parent banner) return banner;
+                var found = findSuccessBanner(p);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static String trim(String s) {
+        return s == null ? "" : s.trim();
     }
 }

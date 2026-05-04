@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.diplom.client.view.DashboardController"
+      prefWidth="1100" prefHeight="700" styleClass="dashboard-root">
+
+    <!-- ══════════ SIDEBAR ══════════ -->
+    <VBox styleClass="sidebar" prefWidth="230" minWidth="230">
+
+        <!-- Logo -->
+        <HBox styleClass="sidebar-logo-row" alignment="CENTER_LEFT" spacing="10">
+            <padding><Insets top="22" right="20" bottom="18" left="20"/></padding>
+            <Label text="▦" styleClass="sidebar-logo-icon"/>
+            <Label text="Канбан" styleClass="sidebar-logo-text"/>
+        </HBox>
+
+        <Separator styleClass="sidebar-divider"/>
+
+        <!-- User block -->
+        <VBox styleClass="sidebar-user" alignment="CENTER" spacing="6">
+            <padding><Insets top="20" bottom="20"/></padding>
+            <Label fx:id="avatarLabel" styleClass="avatar-circle"/>
+            <Label fx:id="sidebarNameLabel" styleClass="sidebar-user-name"/>
+            <Label fx:id="sidebarRoleLabel" styleClass="sidebar-user-role"/>
+        </VBox>
+
+        <Separator styleClass="sidebar-divider"/>
+
+        <!-- Navigation -->
+        <VBox styleClass="sidebar-nav" spacing="4">
+            <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+            <Button fx:id="navBoardsBtn"  text="%boards.title"    styleClass="nav-btn,nav-btn-active" maxWidth="Infinity" onAction="#onNavBoards"/>
+            <Button fx:id="navMyCardsBtn" text="%mycards.button"  styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavMyCards"/>
+            <Button fx:id="navAdminBtn"   text="%boards.admin"    styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavAdmin"/>
+            <Button fx:id="navTicketsBtn" text="%admin.tickets"   styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavTickets"/>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <Separator styleClass="sidebar-divider"/>
+
+        <VBox spacing="8">
+            <padding><Insets top="12" right="12" bottom="20" left="12"/></padding>
+            <Button fx:id="inquiryBtn" text="%ticket.inquiry.button" styleClass="nav-btn-secondary" maxWidth="Infinity" onAction="#onInquiry"/>
+            <Button fx:id="logoutBtn"  text="%boards.logout"         styleClass="nav-btn-logout"    maxWidth="Infinity" onAction="#onLogout"/>
+        </VBox>
+
+    </VBox>
+
+    <!-- ══════════ MAIN CONTENT ══════════ -->
+    <VBox HBox.hgrow="ALWAYS" styleClass="dashboard-main" spacing="0">
+
+        <!-- Top header bar -->
+        <HBox styleClass="dashboard-topbar" alignment="CENTER_LEFT" spacing="12">
+            <padding><Insets top="20" right="24" bottom="20" left="28"/></padding>
+            <VBox spacing="3">
+                <Label fx:id="greetingLabel" styleClass="greeting-title"/>
+                <Label fx:id="dateLabel"     styleClass="greeting-date"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="statusLabel" styleClass="hint"/>
+            <Button fx:id="refreshBtn" text="%boards.refresh" styleClass="topbar-btn" onAction="#onRefresh"/>
+        </HBox>
+
+        <!-- Stats strip -->
+        <HBox fx:id="statsRow" styleClass="stats-strip" spacing="16">
+            <padding><Insets top="0" right="24" bottom="0" left="28"/></padding>
+        </HBox>
+
+        <!-- Boards section header -->
+        <HBox alignment="CENTER_LEFT" spacing="10" styleClass="section-header-row">
+            <padding><Insets top="24" right="24" bottom="10" left="28"/></padding>
+            <Label text="%boards.title" styleClass="section-heading"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="createBoardBtn" text="%boards.create" styleClass="primary-button" onAction="#onCreate"/>
+        </HBox>
+
+        <!-- Board tiles grid -->
+        <StackPane VBox.vgrow="ALWAYS">
+            <ScrollPane styleClass="boards-scroll-pane" fitToWidth="true" hbarPolicy="NEVER">
+                <FlowPane fx:id="boardsPane" styleClass="boards-flow" hgap="18" vgap="18">
+                    <padding><Insets top="4" right="24" bottom="24" left="28"/></padding>
+                </FlowPane>
+            </ScrollPane>
+            <Label fx:id="emptyLabel" text="%boards.empty" styleClass="empty-hint" visible="false" managed="false"/>
+        </StackPane>
+
+    </VBox>
+
+</HBox>

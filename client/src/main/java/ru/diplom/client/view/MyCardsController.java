@@ -18,6 +18,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import ru.diplom.client.view.Sidebar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.diplom.client.api.ApiException;
@@ -60,7 +61,7 @@ public class MyCardsController {
     private final SceneRouter router;
     private final Services services;
 
-    @FXML private Button backButton;
+    @FXML private VBox sidebarPlaceholder;
     @FXML private Button refreshButton;
     @FXML private Label titleLabel;
     @FXML private Label statusLabel;
@@ -74,17 +75,14 @@ public class MyCardsController {
 
     @FXML
     public void initialize() {
+        sidebarPlaceholder.getChildren().setAll(Sidebar.build(router, services, Sidebar.Page.MY_CARDS));
+
         var user = services.session().user();
         titleLabel.setText(I18n.t("mycards.title")
                 + (user != null ? " — " + (user.displayName() != null ? user.displayName() : user.username()) : ""));
         emptyLabel.setVisible(false);
         emptyLabel.setManaged(false);
         loadCards();
-    }
-
-    @FXML
-    private void onBack() {
-        router.showBoards();
     }
 
     @FXML
@@ -460,7 +458,6 @@ public class MyCardsController {
     }
 
     private void setBusy(boolean busy, String message) {
-        backButton.setDisable(busy);
         refreshButton.setDisable(busy);
         statusLabel.setText(message == null ? "" : message);
     }

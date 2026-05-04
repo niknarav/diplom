@@ -36,6 +36,13 @@ public class TicketController {
         return ticketService.listPending();
     }
 
+    @GetMapping("/api/admin/tickets/completed")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "List completed (resolved/rejected) tickets (admin only)")
+    public List<UserTicketResponse> listCompleted() {
+        return ticketService.listCompleted();
+    }
+
     @PostMapping("/api/admin/tickets/{id}/resolve")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Resolve a ticket (admin only)")

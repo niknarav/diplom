@@ -28,6 +28,11 @@ public class TicketApi {
         return api.get("/api/admin/tickets", LIST);
     }
 
+    /** Получить список выполненных/отклонённых заявок (только для админа). */
+    public List<UserTicketResponse> listCompleted() {
+        return api.get("/api/admin/tickets/completed", LIST);
+    }
+
     /** Обработать заявку — создать аккаунт или сменить пароль. */
     public UserTicketResponse resolve(UUID ticketId, ResolveTicketRequest req) {
         return api.post("/api/admin/tickets/" + ticketId + "/resolve", req, UserTicketResponse.class);

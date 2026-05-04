@@ -5,7 +5,6 @@
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
-<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
@@ -16,72 +15,80 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx/21"
+<HBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ru.diplom.client.view.AdminController"
-      spacing="12" prefWidth="980" prefHeight="620" styleClass="admin-root">
-    <padding><Insets top="14" right="18" bottom="14" left="18"/></padding>
+      prefWidth="1100" prefHeight="700" styleClass="dashboard-root">
 
-    <HBox alignment="CENTER_LEFT" spacing="10">
-        <Button fx:id="backButton" text="%admin.back" onAction="#onBack"/>
-        <Label fx:id="titleLabel" text="%admin.title" styleClass="app-title"/>
-        <Region HBox.hgrow="ALWAYS"/>
-        <Label fx:id="statusLabel" styleClass="hint"/>
-        <Button fx:id="refreshButton" text="%boards.refresh" onAction="#onRefresh"/>
-    </HBox>
+    <!-- Sidebar (заполняется из контроллера) -->
+    <VBox fx:id="sidebarPlaceholder" prefWidth="230" minWidth="230" maxHeight="Infinity"/>
 
-    <Separator/>
+    <!-- Main content -->
+    <VBox HBox.hgrow="ALWAYS" styleClass="dashboard-main">
 
-    <VBox spacing="8" styleClass="admin-form">
-        <Label text="%admin.createUser" styleClass="section-title"/>
-        <GridPane hgap="8" vgap="8">
-            <columnConstraints>
-                <ColumnConstraints halignment="RIGHT" minWidth="140"/>
-                <ColumnConstraints hgrow="ALWAYS"/>
-                <ColumnConstraints halignment="RIGHT" minWidth="140"/>
-                <ColumnConstraints hgrow="ALWAYS"/>
-            </columnConstraints>
-
-            <Label text="%admin.username" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-            <TextField fx:id="usernameField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
-
-            <Label text="%admin.email" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
-            <TextField fx:id="emailField" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
-
-            <Label text="%admin.displayName" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-            <TextField fx:id="displayNameField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-
-            <Label text="%admin.password" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
-            <PasswordField fx:id="passwordField" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
-
-            <Label text="%admin.role" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-            <ChoiceBox fx:id="roleBox" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
-        </GridPane>
-        <HBox alignment="CENTER_LEFT" spacing="8">
-            <Button fx:id="createButton" text="%admin.createUser" onAction="#onCreate" styleClass="primary-button"/>
-            <Label fx:id="formErrorLabel" styleClass="error-label"/>
+        <!-- Top bar -->
+        <HBox styleClass="dashboard-topbar" alignment="CENTER_LEFT" spacing="12">
+            <padding><Insets top="18" right="24" bottom="18" left="28"/></padding>
+            <Label text="%admin.title" styleClass="greeting-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="statusLabel" styleClass="hint"/>
+            <Button fx:id="refreshButton" text="%boards.refresh" onAction="#onRefresh" styleClass="topbar-btn"/>
         </HBox>
-    </VBox>
 
-    <Separator/>
+        <!-- Create user form -->
+        <VBox styleClass="admin-section" spacing="12">
+            <padding><Insets top="20" right="24" bottom="20" left="28"/></padding>
+            <Label text="%admin.createUser" styleClass="section-heading"/>
 
-    <StackPane VBox.vgrow="ALWAYS">
-        <VBox spacing="6">
-            <HBox alignment="CENTER_LEFT" spacing="8">
-                <Label text="%admin.usersList" styleClass="section-title"/>
+            <GridPane hgap="10" vgap="10">
+                <columnConstraints>
+                    <ColumnConstraints halignment="RIGHT" minWidth="130"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                    <ColumnConstraints halignment="RIGHT" minWidth="130"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+
+                <Label text="%admin.username"    GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <TextField fx:id="usernameField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="%admin.email"       GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                <TextField fx:id="emailField"    GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                <Label text="%admin.displayName"      GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <TextField fx:id="displayNameField"   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="%admin.password"         GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                <PasswordField fx:id="passwordField"  GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+                <Label text="%admin.role"     GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <ChoiceBox fx:id="roleBox"    GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+            </GridPane>
+
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Button fx:id="createButton" text="%admin.createUser" onAction="#onCreate" styleClass="primary-button"/>
+                <Label fx:id="formErrorLabel" styleClass="error-label"/>
+            </HBox>
+        </VBox>
+
+        <!-- Users table -->
+        <VBox VBox.vgrow="ALWAYS" styleClass="admin-section-grow" spacing="10">
+            <padding><Insets top="0" right="24" bottom="20" left="28"/></padding>
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label text="%admin.usersList" styleClass="section-heading"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button fx:id="deleteButton" text="%admin.deleteUser" onAction="#onDelete" styleClass="danger-button"/>
             </HBox>
-            <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
-                <columns>
-                    <TableColumn fx:id="colUsername" text="%admin.username" prefWidth="160"/>
-                    <TableColumn fx:id="colEmail" text="%admin.email" prefWidth="220"/>
-                    <TableColumn fx:id="colDisplayName" text="%admin.displayName" prefWidth="200"/>
-                    <TableColumn fx:id="colRole" text="%admin.role" prefWidth="160"/>
-                    <TableColumn fx:id="colCreated" text="%admin.createdAt" prefWidth="180"/>
-                </columns>
-            </TableView>
+            <StackPane VBox.vgrow="ALWAYS">
+                <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colUsername"    text="%admin.username"    prefWidth="160"/>
+                        <TableColumn fx:id="colEmail"       text="%admin.email"       prefWidth="220"/>
+                        <TableColumn fx:id="colDisplayName" text="%admin.displayName" prefWidth="180"/>
+                        <TableColumn fx:id="colRole"        text="%admin.role"        prefWidth="140"/>
+                        <TableColumn fx:id="colCreated"     text="%admin.createdAt"   prefWidth="160"/>
+                    </columns>
+                </TableView>
+                <Label fx:id="emptyLabel" text="%admin.empty" styleClass="empty-hint" visible="false" managed="false"/>
+            </StackPane>
         </VBox>
-        <Label fx:id="emptyLabel" text="%admin.empty" styleClass="hint" visible="false" managed="false"/>
-    </StackPane>
-</VBox>
+
+    </VBox>
+</HBox>

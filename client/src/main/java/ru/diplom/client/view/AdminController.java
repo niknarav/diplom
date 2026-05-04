@@ -14,6 +14,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,8 +44,7 @@ public class AdminController {
 
     private final ObservableList<UserResponse> items = FXCollections.observableArrayList();
 
-    @FXML private Label titleLabel;
-    @FXML private Button backButton;
+    @FXML private VBox sidebarPlaceholder;
     @FXML private Button refreshButton;
     @FXML private Button createButton;
     @FXML private Button deleteButton;
@@ -72,6 +72,8 @@ public class AdminController {
 
     @FXML
     public void initialize() {
+        sidebarPlaceholder.getChildren().setAll(Sidebar.build(router, services, Sidebar.Page.ADMIN));
+
         roleBox.getItems().setAll(UserRole.USER, UserRole.ADMIN);
         roleBox.setValue(UserRole.USER);
         roleBox.setConverter(new StringConverter<>() {
@@ -122,7 +124,6 @@ public class AdminController {
     private void setBusy(boolean busy, String message) {
         createButton.setDisable(busy);
         refreshButton.setDisable(busy);
-        backButton.setDisable(busy);
         if (busy) {
             deleteButton.setDisable(true);
         } else {
@@ -151,11 +152,6 @@ public class AdminController {
     @FXML
     private void onRefresh() {
         reload();
-    }
-
-    @FXML
-    private void onBack() {
-        router.showBoards();
     }
 
     @FXML
