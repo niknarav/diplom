@@ -24,12 +24,22 @@ public class CardApi {
     public CardResponse create(UUID columnId, String title, String description,
                                Priority priority, LocalDate dueDate, UUID assigneeId) {
         return api.post("/api/columns/" + columnId + "/cards",
-                new CreateCardRequest(title, description, priority, dueDate, assigneeId),
+                new CreateCardRequest(title, description, priority, dueDate, assigneeId, null),
+                CardResponse.class);
+    }
+
+    public CardResponse createInBacklog(UUID columnId, String title) {
+        return api.post("/api/columns/" + columnId + "/cards",
+                new CreateCardRequest(title, null, null, null, null, true),
                 CardResponse.class);
     }
 
     public List<AssignedCardResponse> getMyAssignedCards() {
         return api.get("/api/me/cards", new TypeReference<List<AssignedCardResponse>>() {});
+    }
+
+    public List<AssignedCardResponse> getMyTesterCards() {
+        return api.get("/api/me/tester-cards", new TypeReference<List<AssignedCardResponse>>() {});
     }
 
     public CardDetailResponse getDetail(UUID cardId) {

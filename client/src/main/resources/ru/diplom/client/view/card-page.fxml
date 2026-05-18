@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.diplom.client.view.CardPageController"
+      prefWidth="1200" prefHeight="700" styleClass="dashboard-root">
+
+    <VBox fx:id="sidebarPlaceholder" prefWidth="230" minWidth="230" maxHeight="Infinity"/>
+
+    <VBox HBox.hgrow="ALWAYS" styleClass="dashboard-main">
+
+        <!-- Top bar -->
+        <HBox styleClass="dashboard-topbar" alignment="CENTER_LEFT" spacing="12">
+            <padding><Insets top="14" right="24" bottom="14" left="28"/></padding>
+            <Button fx:id="backButton" text="%card.page.back" styleClass="board-topbar-back" onAction="#onBack"/>
+            <Label text="·" styleClass="board-topbar-dot"/>
+            <Label fx:id="titleBarLabel" styleClass="greeting-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="statusLabel" styleClass="hint"/>
+            <Button fx:id="saveButton"   text="%common.save"   styleClass="primary-button"  onAction="#onSave"/>
+            <Button fx:id="deleteButton" text="%card.delete"   styleClass="nav-btn-logout"   onAction="#onDelete"/>
+        </HBox>
+
+        <!-- Scrollable card content -->
+        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="card-page-scroll">
+            <VBox fx:id="contentBox" spacing="0">
+                <padding><Insets top="28" right="48" bottom="32" left="48"/></padding>
+            </VBox>
+        </ScrollPane>
+
+    </VBox>
+</HBox>

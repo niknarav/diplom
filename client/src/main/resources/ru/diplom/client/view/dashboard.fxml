@@ -41,10 +41,12 @@
         <!-- Navigation -->
         <VBox styleClass="sidebar-nav" spacing="4">
             <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
-            <Button fx:id="navBoardsBtn"  text="%boards.title"    styleClass="nav-btn,nav-btn-active" maxWidth="Infinity" onAction="#onNavBoards"/>
-            <Button fx:id="navMyCardsBtn" text="%mycards.button"  styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavMyCards"/>
-            <Button fx:id="navAdminBtn"   text="%boards.admin"    styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavAdmin"/>
-            <Button fx:id="navTicketsBtn" text="%admin.tickets"   styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavTickets"/>
+            <Button fx:id="navBoardsBtn"   text="%boards.title"    styleClass="nav-btn,nav-btn-active" maxWidth="Infinity" onAction="#onNavBoards"/>
+            <Button fx:id="navMyCardsBtn"  text="%mycards.button"  styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavMyCards"/>
+            <Button fx:id="navSprintsBtn"  text="%sprint.nav"       styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavSprints"/>
+            <Button fx:id="navBacklogBtn"  text="%backlog.nav"      styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavBacklog"/>
+            <Button fx:id="navAdminBtn"    text="%boards.admin"     styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavAdmin"/>
+            <Button fx:id="navTicketsBtn"  text="%admin.tickets"    styleClass="nav-btn"               maxWidth="Infinity" onAction="#onNavTickets"/>
         </VBox>
 
         <Region VBox.vgrow="ALWAYS"/>

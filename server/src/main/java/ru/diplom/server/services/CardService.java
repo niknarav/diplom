@@ -7,15 +7,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.diplom.server.dto.card.*;
 import ru.diplom.server.exceptions.ConflictException;
+import ru.diplom.server.exceptions.ForbiddenException;
 import ru.diplom.server.exceptions.ResourceNotFoundException;
+import ru.diplom.server.models.*;
+import ru.diplom.server.models.enums.SprintStatus;
+import ru.diplom.server.models.enums.UserRole;
+import ru.diplom.server.repositories.BoardMemberRepository;
 import ru.diplom.server.mappers.CardMapper;
-import ru.diplom.server.models.BoardColumnEntity;
-import ru.diplom.server.models.CardEntity;
-import ru.diplom.server.models.LabelEntity;
 import ru.diplom.server.models.enums.ActivityAction;
 import ru.diplom.server.repositories.BoardColumnRepository;
 import ru.diplom.server.repositories.CardRepository;
 import ru.diplom.server.repositories.LabelRepository;
+import ru.diplom.server.repositories.SprintRepository;
 import ru.diplom.server.repositories.UserRepository;
 import ru.diplom.server.websocket.events.CardCreatedEvent;
 import ru.diplom.server.websocket.events.CardDeletedEvent;
@@ -34,6 +37,8 @@ public class CardService {
     private final BoardColumnRepository boardColumnRepository;
     private final UserRepository userRepository;
     private final LabelRepository labelRepository;
+    private final SprintRepository sprintRepository;
+    private final BoardMemberRepository boardMemberRepository;
     private final BoardService boardService;
     private final ActivityService activityService;
     private final CardMapper cardMapper;
@@ -60,6 +65,10 @@ public class CardService {
         if (request.assigneeId() != null) {
             card.setAssignee(userRepository.getReferenceById(request.assigneeId()));
         }
+        if (!Boolean.TRUE.equals(request.keepInBacklog())) {
+            sprintRepository.findByBoardIdAndStatus(boardId, SprintStatus.ACTIVE)
+                    .ifPresent(card::setSprint);
+        }
         cardRepository.save(card);
 
         activityService.logActivity(boardId, userId, ActivityAction.CARD_CREATED, "CARD", card.getId(), request.title());
@@ -70,18 +79,26 @@ public class CardService {
 
     public List<AssignedCardResponse> getMyAssignedCards(UUID userId) {
         return cardRepository.findByAssigneeIdWithDetails(userId).stream()
-                .map(card -> {
-                    BoardColumnEntity col = card.getColumn();
-                    return new AssignedCardResponse(
-                            cardMapper.toResponse(card),
-                            col.getBoard().getId(),
-                            col.getBoard().getName(),
-                            col.getId(),
-                            col.getName(),
-                            col.getPosition()
-                    );
-                })
+                .map(this::toAssignedResponse)
                 .toList();
+    }
+
+    public List<AssignedCardResponse> getMyTesterCards(UUID userId) {
+        return cardRepository.findByTesterIdWithDetails(userId).stream()
+                .map(this::toAssignedResponse)
+                .toList();
+    }
+
+    private AssignedCardResponse toAssignedResponse(CardEntity card) {
+        BoardColumnEntity col = card.getColumn();
+        return new AssignedCardResponse(
+                cardMapper.toResponse(card),
+                col.getBoard().getId(),
+                col.getBoard().getName(),
+                col.getId(),
+                col.getName(),
+                col.getPosition()
+        );
     }
 
     public CardDetailResponse getCardDetail(UUID cardId, UUID userId) {
@@ -109,6 +126,15 @@ public class CardService {
             if (request.assigneeId() != null) {
                 card.setAssignee(userRepository.getReferenceById(request.assigneeId()));
             }
+            if (request.testerId() != null) {
+                card.setTester(userRepository.getReferenceById(request.testerId()));
+            }
+            if (request.storyPoints() != null) {
+                card.setStoryPoints(request.storyPoints() > 0 ? request.storyPoints() : null);
+            }
+            if (request.sprintId() != null) {
+                card.setSprint(sprintRepository.getReferenceById(request.sprintId()));
+            }
             CardEntity saved = cardRepository.save(card);
             activityService.logActivity(boardId, userId, ActivityAction.CARD_UPDATED, "CARD", cardId, null);
             CardResponse response = cardMapper.toResponse(saved);
@@ -124,6 +150,17 @@ public class CardService {
         CardEntity card = findCard(cardId);
         UUID boardId = card.getColumn().getBoard().getId();
         boardService.checkMembership(boardId, userId);
+
+        UserEntity user = userRepository.findById(userId).orElseThrow();
+
+        boolean isTester = (card.getTester() != null && card.getTester().getId().equals(userId)) || (card.getAssignee() != null && card.getAssignee().getId().equals(userId)) || (user.getRole() == UserRole.ADMIN);
+        if (!isTester) {
+            BoardMemberEntity member = boardMemberRepository.findByBoardIdAndUserId(boardId, userId)
+                    .orElseThrow(() -> new ForbiddenException("You are not a member of this board"));
+            if (member.getRole() != ru.diplom.server.models.enums.BoardRole.OWNER) {
+                throw new ForbiddenException("Only the assigned tester or board owner can change card status");
+            }
+        }
 
         BoardColumnEntity targetColumn = findColumn(request.targetColumnId());
         card.setColumn(targetColumn);

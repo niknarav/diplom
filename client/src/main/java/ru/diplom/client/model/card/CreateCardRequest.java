@@ -10,5 +10,6 @@ public record CreateCardRequest(
         String description,
         Priority priority,
         LocalDate dueDate,
-        UUID assigneeId
+        UUID assigneeId,
+        Boolean keepInBacklog
 ) {}

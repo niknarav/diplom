@@ -27,6 +27,12 @@ public class CardController {
         return cardService.getMyAssignedCards(principal.id());
     }
 
+    @GetMapping("/api/me/tester-cards")
+    @Operation(summary = "List cards where current user is tester across all boards")
+    public List<AssignedCardResponse> getMyTesterCards(@CurrentUser UserPrincipal principal) {
+        return cardService.getMyTesterCards(principal.id());
+    }
+
     @PostMapping("/api/columns/{columnId}/cards")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a new card in a column")

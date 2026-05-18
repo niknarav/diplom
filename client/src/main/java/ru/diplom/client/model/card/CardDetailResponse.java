@@ -18,11 +18,17 @@ public record CardDetailResponse(
         Priority priority,
         LocalDate dueDate,
         UserResponse assignee,
+        UserResponse tester,
         UserResponse createdBy,
         Instant createdAt,
         Instant updatedAt,
         Long version,
         List<LabelResponse> labels,
         int commentCount,
-        List<CommentResponse> comments
+        List<CommentResponse> comments,
+        Integer storyPoints,
+        UUID sprintId,
+        String sprintName,
+        UUID columnId,
+        String columnName
 ) {}

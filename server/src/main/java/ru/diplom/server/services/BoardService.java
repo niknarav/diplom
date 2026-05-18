@@ -9,15 +9,21 @@ import ru.diplom.server.dto.activity.ActivityResponse;
 import ru.diplom.server.exceptions.ConflictException;
 import ru.diplom.server.exceptions.ForbiddenException;
 import ru.diplom.server.exceptions.ResourceNotFoundException;
+import ru.diplom.server.dto.column.ColumnResponse;
 import ru.diplom.server.mappers.BoardMapper;
+import ru.diplom.server.mappers.CardMapper;
 import ru.diplom.server.models.*;
 import ru.diplom.server.models.enums.ActivityAction;
 import ru.diplom.server.models.enums.BoardRole;
+import ru.diplom.server.models.enums.SprintStatus;
+import ru.diplom.server.models.enums.UserRole;
 import ru.diplom.server.repositories.*;
 import ru.diplom.server.websocket.events.MemberAddedEvent;
 import ru.diplom.server.websocket.events.MemberRemovedEvent;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -32,9 +38,20 @@ public class BoardService {
     private final UserRepository userRepository;
     private final ActivityService activityService;
     private final BoardMapper boardMapper;
+    private final CardMapper cardMapper;
+    private final CardRepository cardRepository;
+    private final SprintRepository sprintRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public List<BoardResponse> getUserBoards(UUID userId) {
+        UserEntity user = userRepository.findById(userId).orElseThrow();
+        if (user.getRole() == UserRole.ADMIN) {
+            return boardRepository.findAll().
+                    stream().
+                    map(boardMapper::toResponse)
+                    .collect(Collectors.toList());
+        }
+
         return boardRepository.findAllByMembersUserIdOrderByCreatedAtDesc(userId)
                 .stream()
                 .map(boardMapper::toResponse)
@@ -43,12 +60,33 @@ public class BoardService {
 
     public BoardDetailResponse getBoardDetail(UUID boardId, UUID userId) {
         checkMembership(boardId, userId);
-        // Two separate fetches avoid Cartesian product from joining members × columns simultaneously.
-        // Hibernate L1 cache ensures both queries return the same entity instance.
+
         BoardEntity board = boardRepository.findWithMembersById(boardId)
                 .orElseThrow(() -> new ResourceNotFoundException("Board not found: " + boardId));
-        boardRepository.findWithColumnsById(boardId);
-        return boardMapper.toDetailResponse(board);
+
+        // Карточки доски = только карточки активного спринта
+        var activeSprint = sprintRepository.findByBoardIdAndStatus(boardId, SprintStatus.ACTIVE);
+        Map<UUID, List<CardEntity>> cardsByCol = activeSprint
+                .map(s -> cardRepository.findBySprintId(s.getId()).stream()
+                        .collect(Collectors.groupingBy(c -> c.getColumn().getId())))
+                .orElse(Map.of());
+
+        List<ColumnResponse> columns = boardColumnRepository
+                .findAllByBoardIdOrderByPositionAsc(boardId).stream()
+                .map(col -> new ColumnResponse(
+                        col.getId(), col.getName(), col.getPosition(), col.getWipLimit(), col.getCreatedAt(),
+                        cardsByCol.getOrDefault(col.getId(), List.of()).stream()
+                                .sorted(java.util.Comparator.comparingDouble(CardEntity::getPosition))
+                                .map(cardMapper::toResponse)
+                                .toList()))
+                .toList();
+
+        return new BoardDetailResponse(
+                board.getId(), board.getName(), board.getDescription(),
+                boardMapper.toResponse(board).owner(),
+                board.getCreatedAt(), board.getUpdatedAt(),
+                board.getMembers().stream().map(boardMapper::toMemberResponse).toList(),
+                columns);
     }
 
     @Transactional
@@ -142,19 +180,22 @@ public class BoardService {
     }
 
     public void checkMembership(UUID boardId, UUID userId, BoardRole... allowedRoles) {
-        BoardMemberEntity member = boardMemberRepository.findByBoardIdAndUserId(boardId, userId)
-                .orElseThrow(() -> new ForbiddenException("You are not a member of this board"));
+        UserEntity user = userRepository.findById(userId).orElseThrow();
+        if (user.getRole() != UserRole.ADMIN) {
+            BoardMemberEntity member = boardMemberRepository.findByBoardIdAndUserId(boardId, userId)
+                    .orElseThrow(() -> new ForbiddenException("You are not a member of this board"));
 
-        if (allowedRoles.length > 0) {
-            boolean hasRole = false;
-            for (BoardRole role : allowedRoles) {
-                if (member.getRole() == role) {
-                    hasRole = true;
-                    break;
+            if (allowedRoles.length > 0) {
+                boolean hasRole = false;
+                for (BoardRole role : allowedRoles) {
+                    if (member.getRole() == role) {
+                        hasRole = true;
+                        break;
+                    }
                 }
-            }
-            if (!hasRole) {
-                throw new ForbiddenException("Insufficient permissions for this operation");
+                if (!hasRole) {
+                    throw new ForbiddenException("Insufficient permissions for this operation");
+                }
             }
         }
     }

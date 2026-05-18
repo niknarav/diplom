@@ -67,6 +67,7 @@ public final class MembersController {
 
     private final Button closeButton = new Button(I18n.t("common.close"));
     private final Label statusLabel = new Label();
+    private boolean canEdit = false;
 
     public static void open(SceneRouter router, Services services, UUID boardId,
                             List<BoardMemberResponse> initial, Consumer<Boolean> onClose) {
@@ -77,6 +78,15 @@ public final class MembersController {
                               List<BoardMemberResponse> initial, Consumer<Boolean> onClose) {
         this.services = services;
         this.boardId = boardId;
+        if (services.session().isAdmin()) {
+            canEdit = true;
+        } else if (initial != null && services.session().user() != null) {
+            UUID myId = services.session().user().id();
+            canEdit = initial.stream()
+                    .filter(m -> m.user() != null && myId.equals(m.user().id()))
+                    .map(BoardMemberResponse::role)
+                    .anyMatch(r -> r == BoardRole.OWNER || r == BoardRole.EDITOR);
+        }
         this.onClose = onClose == null ? c -> {} : onClose;
 
         // stage создаётся первым — на него ссылаются lambdas кнопок
@@ -88,7 +98,7 @@ public final class MembersController {
 
         if (initial != null) currentMembers.setAll(initial);
 
-        roleBox.getItems().setAll(BoardRole.EDITOR, BoardRole.VIEWER);
+        roleBox.getItems().setAll(BoardRole.EDITOR, BoardRole.VIEWER, BoardRole.DEVELOPER, BoardRole.TESTER);
         roleBox.setValue(BoardRole.EDITOR);
         roleBox.setConverter(new StringConverter<>() {
             @Override public String toString(BoardRole r) {
@@ -122,21 +132,11 @@ public final class MembersController {
     }
 
     private javafx.scene.Parent buildRoot() {
-        // Секция добавления участника
-        var addHint = new Label(I18n.t("members.addHint"));
-        addHint.getStyleClass().add("section-title");
-
-        var addRow = new HBox(8, roleBox, addButton);
-        addRow.setAlignment(Pos.CENTER_LEFT);
-
-        var addSection = new VBox(6, addHint, filterField, userPickList, addRow);
-        VBox.setVgrow(userPickList, Priority.ALWAYS);
-
         // Секция текущих участников
         var membersHint = new Label(I18n.t("members.title"));
         membersHint.getStyleClass().add("section-title");
 
-        var removeRow = new HBox(removeButton);
+        var removeRow = new HBox(canEdit ? removeButton : new Region());
 
         var membersSection = new VBox(6, membersHint, memberList, removeRow);
         VBox.setVgrow(memberList, Priority.ALWAYS);
@@ -148,9 +148,21 @@ public final class MembersController {
         bottom.setAlignment(Pos.CENTER_LEFT);
         statusLabel.getStyleClass().add("hint");
 
-        var root = new VBox(10, addSection, new Separator(), membersSection, new Separator(), bottom);
+        var root = new VBox(10);
         root.setPadding(new Insets(14));
-        VBox.setVgrow(addSection, Priority.ALWAYS);
+
+        if (canEdit) {
+            var addHint = new Label(I18n.t("members.addHint"));
+            addHint.getStyleClass().add("section-title");
+            var addRow = new HBox(8, roleBox, addButton);
+            addRow.setAlignment(Pos.CENTER_LEFT);
+            var addSection = new VBox(6, addHint, filterField, userPickList, addRow);
+            VBox.setVgrow(userPickList, Priority.ALWAYS);
+            VBox.setVgrow(addSection, Priority.ALWAYS);
+            root.getChildren().addAll(addSection, new Separator());
+        }
+
+        root.getChildren().addAll(membersSection, new Separator(), bottom);
         VBox.setVgrow(membersSection, Priority.ALWAYS);
         return root;
     }

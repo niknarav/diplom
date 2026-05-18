@@ -12,10 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.input.ClipboardContent;
-import javafx.scene.input.DataFormat;
 import javafx.scene.input.MouseButton;
-import javafx.scene.input.TransferMode;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -24,8 +21,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.diplom.client.api.ApiException;
 import ru.diplom.client.api.AuthExpiredException;
+import ru.diplom.client.model.BoardRole;
 import ru.diplom.client.model.Priority;
 import ru.diplom.client.model.board.BoardDetailResponse;
+import ru.diplom.client.model.board.BoardMemberResponse;
 import ru.diplom.client.model.card.CardResponse;
 import ru.diplom.client.model.column.ColumnResponse;
 import ru.diplom.client.model.label.LabelResponse;
@@ -35,23 +34,18 @@ import ru.diplom.client.util.FxAsync;
 import ru.diplom.client.util.I18n;
 import ru.diplom.client.ws.BoardSocket;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Экран доски: отображение, CRUD колонок/карточек, drag-and-drop карточек
- * между колонками. STOMP и real-time — следующий этап.
- */
 public class BoardController {
 
     private static final Logger log = LoggerFactory.getLogger(BoardController.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    /** Kastомный формат Dragboard для переноса UUID карточки. */
-    private static final DataFormat CARD_ID_FORMAT = getOrCreateFormat("application/x-kanban-card-id");
+    private static final int URGENT_DAYS = 3;
 
     private final SceneRouter router;
     private final Services services;
@@ -59,6 +53,7 @@ public class BoardController {
     private UUID boardId;
     private BoardSocket boardSocket;
     private volatile long reloadScheduledAt = 0L;
+    private boolean canEdit = false;
     private BoardDetailResponse currentBoard;
 
     @FXML private Button backButton;
@@ -155,9 +150,12 @@ public class BoardController {
 
     private void render(BoardDetailResponse board) {
         this.currentBoard = board;
+        this.canEdit = isOwnerOrEditor(board);
         titleLabel.setText(board.name() == null ? "" : board.name());
         membersLabel.setText(I18n.t("board.members") + ": "
                 + (board.members() == null ? 0 : board.members().size()));
+        addColumnButton.setVisible(canEdit);
+        addColumnButton.setManaged(canEdit);
         columnsBox.getChildren().clear();
         var cols = board.columns() == null ? List.<ColumnResponse>of() : board.columns();
         if (cols.isEmpty()) {
@@ -183,15 +181,17 @@ public class BoardController {
         var count = new Label(String.valueOf(col.cards() == null ? 0 : col.cards().size()));
         count.getStyleClass().add("column-count");
 
-        var menu = new MenuButton(I18n.t("column.menu"));
-        menu.getStyleClass().add("column-menu");
-        var miRename = new MenuItem(I18n.t("column.rename"));
-        miRename.setOnAction(e -> onRenameColumn(col));
-        var miDelete = new MenuItem(I18n.t("column.delete"));
-        miDelete.setOnAction(e -> onDeleteColumn(col));
-        menu.getItems().addAll(miRename, miDelete);
-
-        header.getChildren().addAll(title, spacer, count, menu);
+        header.getChildren().addAll(title, spacer, count);
+        if (canEdit) {
+            var menu = new MenuButton(I18n.t("column.menu"));
+            menu.getStyleClass().add("column-menu");
+            var miRename = new MenuItem(I18n.t("column.rename"));
+            miRename.setOnAction(e -> onRenameColumn(col));
+            var miDelete = new MenuItem(I18n.t("column.delete"));
+            miDelete.setOnAction(e -> onDeleteColumn(col));
+            menu.getItems().addAll(miRename, miDelete);
+            header.getChildren().add(menu);
+        }
         header.setAlignment(Pos.CENTER_LEFT);
         header.setSpacing(8);
 
@@ -226,20 +226,20 @@ public class BoardController {
             }
         }
 
-        installColumnDropTarget(cardsBox, col, sortedCards);
-
         var cardsScroll = new ScrollPane(cardsBox);
         cardsScroll.setFitToWidth(true);
         cardsScroll.getStyleClass().add("cards-scroll");
         cardsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         VBox.setVgrow(cardsScroll, javafx.scene.layout.Priority.ALWAYS);
 
-        var addCardButton = new Button(I18n.t("board.addCard"));
-        addCardButton.getStyleClass().add("column-add-card");
-        addCardButton.setMaxWidth(Double.MAX_VALUE);
-        addCardButton.setOnAction(e -> onAddCard(col));
-
-        var column = new VBox(8, header, wipLabel, cardsScroll, addCardButton);
+        var column = new VBox(8, header, wipLabel, cardsScroll);
+        if (canEdit) {
+            var addCardButton = new Button(I18n.t("board.addCard"));
+            addCardButton.getStyleClass().add("column-add-card");
+            addCardButton.setMaxWidth(Double.MAX_VALUE);
+            addCardButton.setOnAction(e -> onAddCard(col));
+            column.getChildren().add(addCardButton);
+        }
         column.getStyleClass().add("column");
         column.setPadding(new Insets(10, 10, 10, 10));
         column.setMinWidth(260);
@@ -256,8 +256,7 @@ public class BoardController {
         title.setWrapText(true);
         HBox.setHgrow(title, javafx.scene.layout.Priority.ALWAYS);
 
-        var statusMenu = buildStatusMenu(col, c.id());
-        var cardHeader = new HBox(6, title, statusMenu);
+        var cardHeader = new HBox(6, title);
         cardHeader.setAlignment(Pos.TOP_LEFT);
 
         var metaBox = new HBox(6);
@@ -267,6 +266,7 @@ public class BoardController {
         if (c.dueDate() != null) {
             var due = new Label(c.dueDate().format(DATE_FMT));
             due.getStyleClass().add("due-date");
+            if (isUrgent(c, LocalDate.now()) && !isDoneColumn(col.name())) due.getStyleClass().add("due-date-urgent");
             metaBox.getChildren().add(due);
         }
         if (c.assignee() != null) {
@@ -293,176 +293,16 @@ public class BoardController {
         if (!labelsBox.getChildren().isEmpty()) box.getChildren().add(labelsBox);
         box.getChildren().add(metaBox);
         box.getStyleClass().add("card");
+        if (isUrgent(c, LocalDate.now()) && !isDoneColumn(col.name())) box.getStyleClass().add("card-urgent");
         box.setPadding(new Insets(8));
 
-        // Двойной клик → открыть детали
         box.setOnMouseClicked(e -> {
-            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2) {
+            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 1) {
                 openCard(c);
             }
         });
 
-        // DnD: источник
-        box.setOnDragDetected(e -> {
-            var db = box.startDragAndDrop(TransferMode.MOVE);
-            var content = new ClipboardContent();
-            content.put(CARD_ID_FORMAT, c.id().toString());
-            db.setContent(content);
-            box.getStyleClass().add("card-dragging");
-            e.consume();
-        });
-        box.setOnDragDone(e -> {
-            box.getStyleClass().remove("card-dragging");
-            e.consume();
-        });
-
-        // DnD: цель — дроп ПОВЕРХ карточки: вставляем ДО (верхняя половина) или ПОСЛЕ (нижняя)
-        box.setOnDragOver(e -> {
-            if (e.getDragboard().hasContent(CARD_ID_FORMAT)) {
-                e.acceptTransferModes(TransferMode.MOVE);
-                boolean before = e.getY() < box.getHeight() / 2.0;
-                box.getStyleClass().removeAll("drop-before", "drop-after");
-                box.getStyleClass().add(before ? "drop-before" : "drop-after");
-            }
-            e.consume();
-        });
-        box.setOnDragExited(e -> {
-            box.getStyleClass().removeAll("drop-before", "drop-after");
-            e.consume();
-        });
-        box.setOnDragDropped(e -> {
-            var db = e.getDragboard();
-            box.getStyleClass().removeAll("drop-before", "drop-after");
-            if (db.hasContent(CARD_ID_FORMAT)) {
-                UUID draggedId;
-                try {
-                    draggedId = UUID.fromString((String) db.getContent(CARD_ID_FORMAT));
-                } catch (RuntimeException ex) {
-                    e.setDropCompleted(false);
-                    e.consume();
-                    return;
-                }
-                boolean before = e.getY() < box.getHeight() / 2.0;
-                double pos = computePositionAround(sortedCards, index, before, draggedId);
-                if (!Objects.equals(draggedId, c.id())) {
-                    moveCard(draggedId, col.id(), pos);
-                }
-                e.setDropCompleted(true);
-            } else {
-                e.setDropCompleted(false);
-            }
-            e.consume();
-        });
-
         return box;
-    }
-
-    private void installColumnDropTarget(VBox cardsBox, ColumnResponse col, List<CardResponse> sortedCards) {
-        cardsBox.setOnDragOver(e -> {
-            if (e.getDragboard().hasContent(CARD_ID_FORMAT)) {
-                e.acceptTransferModes(TransferMode.MOVE);
-                cardsBox.getStyleClass().add("drop-target");
-            }
-            e.consume();
-        });
-        cardsBox.setOnDragExited(e -> {
-            cardsBox.getStyleClass().remove("drop-target");
-            e.consume();
-        });
-        cardsBox.setOnDragDropped(e -> {
-            var db = e.getDragboard();
-            cardsBox.getStyleClass().remove("drop-target");
-            if (db.hasContent(CARD_ID_FORMAT)) {
-                UUID draggedId;
-                try {
-                    draggedId = UUID.fromString((String) db.getContent(CARD_ID_FORMAT));
-                } catch (RuntimeException ex) {
-                    e.setDropCompleted(false);
-                    e.consume();
-                    return;
-                }
-                double pos = sortedCards.isEmpty()
-                        ? 1024.0
-                        : sortedCards.get(sortedCards.size() - 1).position() + 1024.0;
-                // Избегаем no-op: карточка уже последняя в этой колонке.
-                boolean alreadyLast = !sortedCards.isEmpty()
-                        && Objects.equals(sortedCards.get(sortedCards.size() - 1).id(), draggedId);
-                if (!alreadyLast) {
-                    moveCard(draggedId, col.id(), pos);
-                }
-                e.setDropCompleted(true);
-            } else {
-                e.setDropCompleted(false);
-            }
-            e.consume();
-        });
-    }
-
-    /**
-     * Считает позицию вставки рядом с {@code index} (до — если before=true, иначе после).
-     * Если в расчёт попадает сама перетаскиваемая карточка — пропускаем её.
-     */
-    private double computePositionAround(List<CardResponse> cards, int index,
-                                         boolean before, UUID draggedId) {
-        int insertAt = before ? index : index + 1;
-        // Соседи слева/справа, минуя саму карточку.
-        CardResponse left = null;
-        for (int i = insertAt - 1; i >= 0; i--) {
-            if (!Objects.equals(cards.get(i).id(), draggedId)) {
-                left = cards.get(i);
-                break;
-            }
-        }
-        CardResponse right = null;
-        for (int i = insertAt; i < cards.size(); i++) {
-            if (!Objects.equals(cards.get(i).id(), draggedId)) {
-                right = cards.get(i);
-                break;
-            }
-        }
-        if (left == null && right == null) return 1024.0;
-        if (left == null) return right.position() - 1024.0;
-        if (right == null) return left.position() + 1024.0;
-        return (left.position() + right.position()) / 2.0;
-    }
-
-    /** Меню смены статуса карточки: все колонки доски; текущая отмечена и задизейблена. */
-    private MenuButton buildStatusMenu(ColumnResponse currentCol, UUID cardId) {
-        var menu = new MenuButton("⇄");   // ⇄
-        menu.getStyleClass().add("card-status-menu");
-
-        if (currentBoard == null) return menu;
-
-        currentBoard.columns().stream()
-                .sorted(Comparator.comparingDouble(ColumnResponse::position))
-                .forEach(col -> {
-                    var item = new MenuItem(col.name() == null ? "—" : col.name());
-                    if (Objects.equals(col.id(), currentCol.id())) {
-                        item.setText("✓  " + item.getText());
-                        item.setDisable(true);
-                    } else {
-                        item.setOnAction(e -> {
-                            var cards = col.cards() == null ? List.<CardResponse>of() : col.cards();
-                            double pos = cards.isEmpty() ? 1024.0
-                                    : cards.stream().mapToDouble(CardResponse::position).max().orElse(0) + 1024.0;
-                            moveCard(cardId, col.id(), pos);
-                        });
-                    }
-                    menu.getItems().add(item);
-                });
-        return menu;
-    }
-
-    private void moveCard(UUID cardId, UUID targetColumnId, double targetPosition) {
-        setBusy(true, I18n.t("common.loading"));
-        FxAsync.run(
-                () -> services.cardApi().move(cardId, targetColumnId, targetPosition),
-                updated -> loadBoard(),
-                err -> {
-                    // При ошибке просто перезагружаем доску — вернёт исходное состояние.
-                    showSaveError("card.saveError", err);
-                    loadBoard();
-                });
     }
 
     @FXML
@@ -542,9 +382,11 @@ public class BoardController {
     }
 
     private void openCard(CardResponse card) {
-        CardDetailController.open(router, services, boardId, card.id(), changed -> {
-            if (changed) loadBoard();
-        });
+        router.showCardPage(card.id(), boardId, this::loadBoardAndRestore);
+    }
+
+    private void loadBoardAndRestore() {
+        router.showBoard(boardId);
     }
 
     private void showSaveError(String key, Throwable err) {
@@ -612,8 +454,25 @@ public class BoardController {
         return chip;
     }
 
-    private static DataFormat getOrCreateFormat(String mime) {
-        var existing = DataFormat.lookupMimeType(mime);
-        return existing != null ? existing : new DataFormat(mime);
+    private boolean isUrgent(CardResponse c, LocalDate today) {
+        if (c.dueDate() == null) return false;
+        return !c.dueDate().isAfter(today.plusDays(URGENT_DAYS));
     }
+
+    private static boolean isDoneColumn(String name) {
+        if (name == null) return false;
+        String low = name.toLowerCase();
+        return low.contains("готов") || low.equals("done");
+    }
+
+    private boolean isOwnerOrEditor(BoardDetailResponse board) {
+        if (services.session().isAdmin()) return true;
+        if (board.members() == null || services.session().user() == null) return false;
+        UUID myId = services.session().user().id();
+        return board.members().stream()
+                .filter(m -> m.user() != null && myId.equals(m.user().id()))
+                .map(BoardMemberResponse::role)
+                .anyMatch(r -> r == BoardRole.OWNER || r == BoardRole.EDITOR);
+    }
+
 }

@@ -58,6 +58,35 @@ public class SceneRouter {
         loadAndSet("/ru/diplom/client/view/my-cards.fxml", null);
     }
 
+    public void showSprintBoard() {
+        stage.setMaximized(true);
+        loadAndSet("/ru/diplom/client/view/sprint-board.fxml", null);
+    }
+
+    public void showCardPage(UUID cardId, UUID boardId, Runnable onBack) {
+        loadAndSet("/ru/diplom/client/view/card-page.fxml", controller -> {
+            if (controller instanceof CardPageController cp) {
+                cp.init(cardId, boardId, onBack);
+                cp.loadCard();
+            }
+        });
+    }
+
+    public void showSprintKanban(UUID sprintId) {
+        stage.setMaximized(true);
+        loadAndSet("/ru/diplom/client/view/sprint-kanban.fxml", controller -> {
+            if (controller instanceof SprintKanbanController skc) {
+                skc.setSprintId(sprintId);
+                skc.loadBoard();
+            }
+        });
+    }
+
+    public void showBacklog() {
+        stage.setMaximized(true);
+        loadAndSet("/ru/diplom/client/view/backlog.fxml", null);
+    }
+
     public void showBoard(UUID boardId) {
         loadAndSet("/ru/diplom/client/view/board.fxml", controller -> {
             if (controller instanceof BoardController bc) {

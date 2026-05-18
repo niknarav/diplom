@@ -14,7 +14,7 @@ import ru.diplom.client.util.I18n;
 /** Строит боковую панель навигации и возвращает готовый VBox. */
 public final class Sidebar {
 
-    public enum Page { BOARDS, MY_CARDS, ADMIN, TICKETS }
+    public enum Page { BOARDS, MY_CARDS, ADMIN, TICKETS, SPRINTS, BACKLOG }
 
     private Sidebar() {}
 
@@ -57,20 +57,24 @@ public final class Sidebar {
         // ── Navigation ────────────────────────────────────────────────
         boolean admin = services.session().isAdmin();
 
-        var navBoards  = navBtn(I18n.t("boards.title"),  activePage == Page.BOARDS);
-        var navMyCards = navBtn(I18n.t("mycards.button"), activePage == Page.MY_CARDS);
-        var navAdmin   = navBtn(I18n.t("boards.admin"),   activePage == Page.ADMIN);
-        var navTickets = navBtn(I18n.t("admin.tickets"),  activePage == Page.TICKETS);
+        var navBoards   = navBtn(I18n.t("boards.title"),   activePage == Page.BOARDS);
+        var navMyCards  = navBtn(I18n.t("mycards.button"), activePage == Page.MY_CARDS);
+        var navSprints  = navBtn(I18n.t("sprint.nav"),     activePage == Page.SPRINTS);
+        var navBacklog  = navBtn(I18n.t("backlog.nav"),    activePage == Page.BACKLOG);
+        var navAdmin    = navBtn(I18n.t("boards.admin"),   activePage == Page.ADMIN);
+        var navTickets  = navBtn(I18n.t("admin.tickets"),  activePage == Page.TICKETS);
 
         navBoards .setOnAction(e -> router.showBoards());
         navMyCards.setOnAction(e -> router.showMyCards());
+        navSprints.setOnAction(e -> router.showSprintBoard());
+        navBacklog.setOnAction(e -> router.showBacklog());
         navAdmin  .setOnAction(e -> router.showAdmin());
         navTickets.setOnAction(e -> router.showTickets());
 
         navAdmin.setVisible(admin);   navAdmin.setManaged(admin);
         navTickets.setVisible(admin); navTickets.setManaged(admin);
 
-        var navBox = new VBox(4, navBoards, navMyCards, navAdmin, navTickets);
+        var navBox = new VBox(4, navBoards, navMyCards, navSprints, navBacklog, navAdmin, navTickets);
         navBox.setPadding(new Insets(12));
 
         // ── Bottom ────────────────────────────────────────────────────

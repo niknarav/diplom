@@ -24,7 +24,7 @@ public interface BoardRepository extends JpaRepository<BoardEntity, UUID> {
     Optional<BoardEntity> findWithMembersById(@Param("id") UUID id);
 
     @Query("""
-            SELECT b FROM BoardEntity b
+            SELECT DISTINCT b FROM BoardEntity b
             LEFT JOIN FETCH b.columns c
             LEFT JOIN FETCH c.cards
             WHERE b.id = :id

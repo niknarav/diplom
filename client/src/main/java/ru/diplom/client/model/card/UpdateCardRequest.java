@@ -11,5 +11,8 @@ public record UpdateCardRequest(
         Priority priority,
         LocalDate dueDate,
         UUID assigneeId,
-        Long version
+        UUID testerId,
+        Long version,
+        Integer storyPoints,
+        UUID sprintId
 ) {}

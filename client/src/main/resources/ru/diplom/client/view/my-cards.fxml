@@ -2,6 +2,7 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.HBox?>
@@ -26,6 +27,7 @@
             <Label fx:id="titleLabel" styleClass="greeting-title"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="statusLabel" styleClass="hint"/>
+            <ComboBox fx:id="boardFilter" prefWidth="180" onAction="#onBoardFilterChanged" styleClass="topbar-combo"/>
             <Button fx:id="refreshButton" text="%mycards.refresh" onAction="#onRefresh" styleClass="topbar-btn"/>
         </HBox>
 

@@ -934,3 +934,256 @@
 .tickets-tabpane .tab-content-area > .tab-pane > .tab-content-area {
     -fx-background-color: transparent;
 }
+
+/* ══════════════════════════════════════════════════════
+   SCRUM — Sprint Board & Backlog
+   ══════════════════════════════════════════════════════ */
+
+.sprint-card {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 8, 0, 0, 2);
+}
+
+.sprint-card-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2937;
+}
+
+.sprint-goal {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6b7280;
+}
+
+.sprint-stats-row {
+    -fx-padding: 6 0 0 0;
+}
+
+.sprint-status-badge {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 8 3 8;
+    -fx-background-radius: 10;
+}
+.sprint-status-planning {
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1d4ed8;
+}
+.sprint-status-active {
+    -fx-background-color: #d1fae5;
+    -fx-text-fill: #065f46;
+}
+.sprint-status-completed {
+    -fx-background-color: #f3f4f6;
+    -fx-text-fill: #6b7280;
+}
+
+.stat-chip {
+    -fx-background-color: #f3f4f6;
+    -fx-background-radius: 6;
+    -fx-padding: 4 10 4 10;
+}
+.stat-chip-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6b7280;
+}
+.stat-chip-value {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2937;
+}
+
+/* Backlog row */
+.backlog-row {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 8;
+    -fx-cursor: default;
+}
+.backlog-row:hover {
+    -fx-background-color: #f9fafb;
+}
+.backlog-card-title {
+    -fx-font-size: 13px;
+    -fx-text-fill: #1f2937;
+}
+
+/* Priority badges */
+.priority-badge {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 7 2 7;
+    -fx-background-radius: 8;
+}
+.priority-low      { -fx-background-color: #d1fae5; -fx-text-fill: #065f46; }
+.priority-medium   { -fx-background-color: #fef3c7; -fx-text-fill: #92400e; }
+.priority-high     { -fx-background-color: #fee2e2; -fx-text-fill: #991b1b; }
+.priority-critical { -fx-background-color: #7f1d1d; -fx-text-fill: white; }
+
+/* Icon button */
+.icon-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #6b7280;
+    -fx-padding: 2 6;
+    -fx-cursor: hand;
+    -fx-background-radius: 4;
+}
+.icon-btn:hover {
+    -fx-background-color: #f3f4f6;
+    -fx-text-fill: #1f2937;
+}
+
+/* Active sprint card (top of sprint page) */
+.active-sprints-section {
+    -fx-background-color: #f0f9ff;
+    -fx-border-color: transparent transparent #e0f2fe transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.active-sprints-scroll {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.active-sprint-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-border-color: #38bdf8;
+    -fx-border-radius: 12;
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(gaussian, rgba(56,189,248,0.18), 12, 0, 0, 3);
+    -fx-cursor: hand;
+}
+.active-sprint-card:hover {
+    -fx-background-color: #f0f9ff;
+}
+
+/* Sprint list row */
+.sprint-list-row {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 8;
+}
+.sprint-list-row:hover { -fx-background-color: #f9fafb; }
+
+.sprint-row-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2937;
+}
+
+.sprint-section-header {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b7280;
+    -fx-text-transform: uppercase;
+}
+
+/* SP badge on sprint kanban cards */
+.sprint-sp-badge {
+    -fx-background-color: #ede9fe;
+    -fx-text-fill: #5b21b6;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6 2 6;
+    -fx-background-radius: 8;
+}
+
+/* ══════════════════════════════════════════════════════
+   CARD PAGE — full-page card detail
+   ══════════════════════════════════════════════════════ */
+
+.card-page-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+.card-page-scroll > .viewport { -fx-background-color: transparent; }
+
+.card-page-section-title {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b7280;
+    -fx-text-transform: uppercase;
+    -fx-padding: 0 0 4 0;
+}
+
+.card-page-field-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6b7280;
+    -fx-padding: 8 0 2 0;
+}
+
+.card-page-value {
+    -fx-font-size: 13px;
+    -fx-text-fill: #111827;
+}
+
+.card-page-scroll .hyperlink {
+    -fx-text-fill: #2563eb;
+    -fx-font-size: 13px;
+    -fx-underline: true;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+}
+.card-page-scroll .hyperlink:visited {
+    -fx-text-fill: #2563eb;
+}
+.card-page-scroll .hyperlink:disabled {
+    -fx-text-fill: #6b7280;
+    -fx-underline: false;
+    -fx-opacity: 1;
+}
+
+.card-page-section {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 10;
+    -fx-padding: 16;
+}
+
+.card-page-title-field {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent;
+    -fx-background-color: transparent;
+    -fx-padding: 4 0 8 0;
+}
+.card-page-title-field:focused {
+    -fx-border-color: #3b82f6;
+    -fx-border-radius: 4;
+    -fx-background-color: white;
+    -fx-padding: 4;
+}
+
+/* ══════════════════════════════════════════════════════
+   Горящие задачи (срок ≤ 3 дней или просрочены)
+   ══════════════════════════════════════════════════════ */
+.card-urgent {
+    -fx-background-color: #fff5f5;
+    -fx-border-color: #ef4444;
+    -fx-border-radius: 6;
+    -fx-border-width: 1.5;
+}
+.card-urgent .card-title {
+    -fx-text-fill: #b91c1c;
+}
+.due-date-urgent {
+    -fx-text-fill: #ef4444;
+    -fx-font-weight: bold;
+}
+
+/* Бейдж тестировщика на карточке */
+.tester-badge {
+    -fx-font-size: 11px;
+    -fx-text-fill: #7c3aed;
+    -fx-background-color: #ede9fe;
+    -fx-background-radius: 4;
+    -fx-padding: 1 6 1 6;
+}

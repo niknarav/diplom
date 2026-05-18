@@ -245,9 +245,29 @@ public final class CardDetailController {
         } else {
             assigneeLabel.setText(I18n.t("board.noAssignee"));
         }
+        boolean canEdit = canEditCard();
+        saveButton.setVisible(canEdit);
+        saveButton.setManaged(canEdit);
+        deleteButton.setVisible(canEdit);
+        deleteButton.setManaged(canEdit);
+        titleField.setEditable(canEdit);
+        descriptionArea.setEditable(canEdit);
+        priorityBox.setDisable(!canEdit);
+        dueDatePicker.setDisable(!canEdit);
+
         renderLabels();
         renderComments();
         setBusy(false, "");
+    }
+
+    private boolean canEditCard() {
+        if (services.session().isAdmin()) return true;
+        var me = services.session().user();
+        if (me == null) return false;
+        return boardMembers.stream()
+                .filter(m -> m.user() != null && Objects.equals(m.user().id(), me.id()))
+                .map(BoardMemberResponse::role)
+                .anyMatch(r -> r == BoardRole.OWNER || r == BoardRole.EDITOR);
     }
 
     private void renderLabels() {
@@ -341,7 +361,7 @@ public final class CardDetailController {
         var priority = priorityBox.getValue();
         var due = dueDatePicker.getValue();
         UUID assigneeId = card.assignee() == null ? null : card.assignee().id();
-        var req = new UpdateCardRequest(title, description, priority, due, assigneeId, card.version());
+        var req = new UpdateCardRequest(title, description, priority, due, assigneeId, null, card.version(), null, null);
 
         setBusy(true, I18n.t("common.loading"));
         FxAsync.run(
@@ -533,7 +553,7 @@ public final class CardDetailController {
                 ? (card.title() == null ? "" : card.title())
                 : titleField.getText().trim();
         var req = new UpdateCardRequest(title, card.description(),
-                card.priority(), card.dueDate(), assigneeId, card.version());
+                card.priority(), card.dueDate(), assigneeId, null, card.version(), null, null);
         setBusy(true, I18n.t("common.loading"));
         FxAsync.run(
                 () -> services.cardApi().update(cardId, req),

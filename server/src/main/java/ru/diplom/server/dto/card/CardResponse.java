@@ -17,10 +17,13 @@ public record CardResponse(
         Priority priority,
         LocalDate dueDate,
         UserResponse assignee,
+        UserResponse tester,
         UserResponse createdBy,
         Instant createdAt,
         Instant updatedAt,
         Long version,
         List<LabelResponse> labels,
-        int commentCount
+        int commentCount,
+        Integer storyPoints,
+        UUID sprintId
 ) {}

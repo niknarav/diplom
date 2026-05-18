@@ -14,6 +14,7 @@ import ru.diplom.server.exceptions.ConflictException;
 import ru.diplom.server.mappers.CardMapper;
 import ru.diplom.server.models.*;
 import ru.diplom.server.models.enums.BoardRole;
+import ru.diplom.server.models.BoardMemberEntity;
 import ru.diplom.server.repositories.*;
 import ru.diplom.server.services.ActivityService;
 import ru.diplom.server.services.BoardService;
@@ -34,8 +35,10 @@ class CardServiceTest {
     @Mock BoardColumnRepository boardColumnRepository;
     @Mock UserRepository userRepository;
     @Mock LabelRepository labelRepository;
+    @Mock BoardMemberRepository boardMemberRepository;
     @Mock BoardService boardService;
     @Mock ActivityService activityService;
+    @Mock SprintRepository sprintRepository;
     @Mock CardMapper cardMapper;
     @Mock ApplicationEventPublisher eventPublisher;
 
@@ -88,10 +91,14 @@ class CardServiceTest {
         card.setColumn(originalColumn);
         card.setPosition(1.0);
 
+        BoardMemberEntity membership = new BoardMemberEntity();
+        membership.setRole(BoardRole.OWNER);
+
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
         when(boardColumnRepository.findById(targetColumnId)).thenReturn(Optional.of(targetColumn));
         when(cardRepository.save(any())).thenReturn(card);
         doNothing().when(boardService).checkMembership(any(), any());
+        when(boardMemberRepository.findByBoardIdAndUserId(any(), any())).thenReturn(Optional.of(membership));
 
         cardService.moveCard(cardId, new MoveCardRequest(targetColumnId, 5.0), userId);
 
@@ -119,7 +126,7 @@ class CardServiceTest {
         doNothing().when(boardService).checkMembership(any(), any());
 
         assertThatThrownBy(() -> cardService.updateCard(cardId,
-                new UpdateCardRequest(null, null, null, null, null, 1L), userId))
+                new UpdateCardRequest(null, null, null, null, null, null, 1L, null, null), userId))
                 .isInstanceOf(ConflictException.class);
     }
 }

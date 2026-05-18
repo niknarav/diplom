@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.diplom.client.view.BacklogController"
+      prefWidth="1200" prefHeight="700" styleClass="dashboard-root">
+
+    <VBox fx:id="sidebarPlaceholder" prefWidth="230" minWidth="230" maxHeight="Infinity"/>
+
+    <VBox HBox.hgrow="ALWAYS" styleClass="dashboard-main">
+
+        <!-- Top bar -->
+        <HBox styleClass="dashboard-topbar" alignment="CENTER_LEFT" spacing="12">
+            <padding><Insets top="16" right="24" bottom="16" left="28"/></padding>
+            <Label text="%backlog.title" styleClass="greeting-title"/>
+            <Label text=" — " styleClass="hint"/>
+            <ComboBox fx:id="boardCombo" promptText="%sprint.selectBoard" prefWidth="220"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="statusLabel" styleClass="hint"/>
+            <Button fx:id="addCardBtn" text="%backlog.addCard" styleClass="topbar-btn" onAction="#onAddCard"/>
+            <Button fx:id="refreshBtn" text="%boards.refresh" styleClass="topbar-btn" onAction="#onRefresh"/>
+        </HBox>
+
+        <!-- Stats strip -->
+        <HBox fx:id="statsRow" styleClass="stats-strip" spacing="16">
+            <padding><Insets top="0" right="24" bottom="0" left="28"/></padding>
+        </HBox>
+
+        <!-- Backlog cards list -->
+        <StackPane VBox.vgrow="ALWAYS">
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="board-scroll">
+                <VBox fx:id="backlogBox" spacing="8">
+                    <padding><Insets top="16" right="24" bottom="24" left="28"/></padding>
+                </VBox>
+            </ScrollPane>
+            <Label fx:id="emptyLabel" text="%backlog.empty" styleClass="empty-hint" managed="false" visible="false"/>
+        </StackPane>
+
+    </VBox>
+</HBox>

@@ -8,6 +8,7 @@ import ru.diplom.client.api.CardApi;
 import ru.diplom.client.api.ColumnApi;
 import ru.diplom.client.api.CommentApi;
 import ru.diplom.client.api.LabelApi;
+import ru.diplom.client.api.SprintApi;
 import ru.diplom.client.api.TicketApi;
 import ru.diplom.client.config.AppConfig;
 
@@ -28,6 +29,7 @@ public class Services {
     private final CommentApi commentApi;
     private final AdminApi adminApi;
     private final TicketApi ticketApi;
+    private final SprintApi sprintApi;
 
     public Services(AppConfig config) {
         this.config = config;
@@ -41,6 +43,7 @@ public class Services {
         this.commentApi = new CommentApi(api);
         this.adminApi = new AdminApi(api);
         this.ticketApi = new TicketApi(api);
+        this.sprintApi = new SprintApi(api);
 
         api.setAccessTokenSupplier(session::accessToken);
         api.setRefresher(this::tryRefresh);
@@ -88,6 +91,10 @@ public class Services {
 
     public TicketApi ticketApi() {
         return ticketApi;
+    }
+
+    public SprintApi sprintApi() {
+        return sprintApi;
     }
 
     /** Вызывается ApiClient'ом при 401. Возвращает true, если токены обновлены. */

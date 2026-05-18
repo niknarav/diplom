@@ -12,5 +12,6 @@ public record CreateCardRequest(
         @Size(max = 5000) String description,
         Priority priority,
         LocalDate dueDate,
-        UUID assigneeId
+        UUID assigneeId,
+        Boolean keepInBacklog
 ) {}

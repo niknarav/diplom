@@ -32,14 +32,16 @@ import ru.diplom.client.util.Dialogs;
 import ru.diplom.client.util.FxAsync;
 import ru.diplom.client.util.I18n;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -57,9 +59,14 @@ public class MyCardsController {
     private static final Logger log = LoggerFactory.getLogger(MyCardsController.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DataFormat CARD_ID_FORMAT = getOrCreateFormat("application/x-kanban-card-id");
+    private static final int URGENT_DAYS = 3;
 
     private final SceneRouter router;
     private final Services services;
+    private final Map<UUID, UUID> cardBoardMap = new HashMap<>();
+
+    // Элемент фильтра: null boardId = «Все доски»
+    private record BoardFilterItem(UUID boardId, String name) {}
 
     @FXML private VBox sidebarPlaceholder;
     @FXML private Button refreshButton;
@@ -67,6 +74,10 @@ public class MyCardsController {
     @FXML private Label statusLabel;
     @FXML private HBox columnsBox;
     @FXML private Label emptyLabel;
+    @FXML private javafx.scene.control.ComboBox<BoardFilterItem> boardFilter;
+
+    private volatile List<BoardFilterItem> latestBoards = List.of();
+    private boolean boardFilterReady = false;
 
     public MyCardsController(SceneRouter router, Services services) {
         this.router = router;
@@ -82,12 +93,22 @@ public class MyCardsController {
                 + (user != null ? " — " + (user.displayName() != null ? user.displayName() : user.username()) : ""));
         emptyLabel.setVisible(false);
         emptyLabel.setManaged(false);
+
+        boardFilter.setCellFactory(lv -> new BoardFilterCell());
+        boardFilter.setButtonCell(new BoardFilterCell());
+
         loadCards();
     }
 
     @FXML
     private void onRefresh() {
+        boardFilterReady = false; // сбросить, чтобы пересобрать список досок
         loadCards();
+    }
+
+    @FXML
+    private void onBoardFilterChanged() {
+        if (boardFilterReady) loadCards();
     }
 
     // ── Данные ──────────────────────────────────────────────────────────────
@@ -101,53 +122,163 @@ public class MyCardsController {
 
     private void loadCards() {
         setBusy(true, I18n.t("common.loading"));
-        FxAsync.run(this::fetchAllData, this::render, this::handleError);
+        // Захватываем значение фильтра в FX-потоке до запуска фонового задания
+        UUID selectedBoardId = boardFilterReady && boardFilter.getValue() != null
+                ? boardFilter.getValue().boardId() : null;
+        FxAsync.run(
+                () -> fetchAllData(selectedBoardId),
+                data -> {
+                    if (!boardFilterReady) {
+                        boardFilter.getItems().setAll(latestBoards);
+                        boardFilter.getSelectionModel().selectFirst(); // boardFilterReady=false → onBoardFilterChanged не реагирует
+                        boardFilterReady = true;
+                    }
+                    render(data);
+                },
+                this::handleError);
     }
 
-    private List<BoardData> fetchAllData() {
+    private List<BoardData> fetchAllData(UUID filterBoardId) {
+        cardBoardMap.clear();
+
         var assigned = services.cardApi().getMyAssignedCards();
-        if (assigned == null || assigned.isEmpty()) return List.of();
+        var testerCards = services.cardApi().getMyTesterCards();
 
-        // Уникальные доски в порядке первого упоминания
-        var boardIds = assigned.stream()
-                .map(AssignedCardResponse::boardId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        var filteredTester = (testerCards == null) ? List.<AssignedCardResponse>of() :
+                testerCards.stream().filter(a -> isTestingColumn(a.columnName())).toList();
 
-        // ID задач текущего пользователя по доскам
-        Map<UUID, Set<UUID>> myCardIdsByBoard = assigned.stream()
-                .filter(a -> a.boardId() != null && a.card() != null)
-                .collect(Collectors.groupingBy(
-                        AssignedCardResponse::boardId,
-                        Collectors.mapping(a -> a.card().id(), Collectors.toSet())));
+        if ((assigned == null || assigned.isEmpty()) && filteredTester.isEmpty()) {
+            latestBoards = List.of(new BoardFilterItem(null, I18n.t("mycards.filter.all")));
+            return List.of();
+        }
 
-        var result = new ArrayList<BoardData>(boardIds.size());
-        for (var boardId : boardIds) {
+        // Собираем список всех досок для фильтра (assigned + tester)
+        var boardNames = new LinkedHashMap<UUID, String>();
+        if (assigned != null) {
+            assigned.stream().filter(a -> a.boardId() != null)
+                    .forEach(a -> boardNames.putIfAbsent(a.boardId(), a.boardName()));
+        }
+        filteredTester.stream().filter(a -> a.boardId() != null)
+                .forEach(a -> boardNames.putIfAbsent(a.boardId(), a.boardName()));
+
+        var items = new ArrayList<BoardFilterItem>();
+        items.add(new BoardFilterItem(null, I18n.t("mycards.filter.all")));
+        boardNames.forEach((id, name) -> items.add(new BoardFilterItem(id, name)));
+        latestBoards = items;
+
+        // Если выбрана конкретная доска — показываем только её
+        if (filterBoardId != null) {
+            return buildSingleBoardView(filterBoardId, assigned, filteredTester);
+        }
+
+        // Иначе — объединённый вид: колонки из досок-исполнителя + тестерские карточки вливаются по имени
+        var assignedBoardIds = new LinkedHashSet<UUID>();
+        if (assigned != null) {
+            assigned.stream().map(AssignedCardResponse::boardId)
+                    .filter(Objects::nonNull).forEach(assignedBoardIds::add);
+        }
+
+        // Карточки исполнителя, сгруппированные по colKey (name.lower) — напрямую из API
+        var assignedCardsByColKey = new HashMap<String, List<CardResponse>>();
+        if (assigned != null) {
+            assigned.stream().filter(a -> a.boardId() != null && a.card() != null && a.columnName() != null)
+                    .forEach(a -> {
+                        cardBoardMap.put(a.card().id(), a.boardId());
+                        assignedCardsByColKey
+                                .computeIfAbsent(a.columnName().toLowerCase(), k -> new ArrayList<>())
+                                .add(a.card());
+                    });
+        }
+
+        record ColEntry(UUID id, String name, double pos, List<CardResponse> cards) {}
+        var colEntries = new LinkedHashMap<String, ColEntry>();
+        UUID primaryBoardId = assignedBoardIds.isEmpty() ? null : assignedBoardIds.iterator().next();
+
+        for (var boardId : assignedBoardIds) {
             try {
                 var detail = services.boardApi().getDetail(boardId);
-                var cols = detail.columns() == null ? List.<ColumnResponse>of() : detail.columns();
-                var myIds = myCardIdsByBoard.getOrDefault(boardId, Set.of());
-
-                var columnData = cols.stream()
-                        .sorted(Comparator.comparingDouble(ColumnResponse::position))
-                        .map(col -> {
-                            var all = (col.cards() == null ? List.<CardResponse>of() : col.cards())
-                                    .stream()
-                                    .sorted(Comparator.comparingDouble(CardResponse::position))
-                                    .toList();
-                            var mine = all.stream()
-                                    .filter(c -> myIds.contains(c.id()))
-                                    .toList();
-                            return new ColumnData(col.id(), col.name(), col.position(), all, mine);
-                        })
-                        .toList();
-
-                result.add(new BoardData(boardId, detail.name() == null ? "" : detail.name(), columnData));
+                if (detail.columns() == null) continue;
+                for (var col : detail.columns().stream()
+                        .sorted(Comparator.comparingDouble(ColumnResponse::position)).toList()) {
+                    var key = col.name() == null ? "" : col.name().toLowerCase();
+                    if (!colEntries.containsKey(key)) {
+                        // mine берём напрямую из AssignedCardResponse (включает бэклог и все спринты)
+                        var mine = assignedCardsByColKey.getOrDefault(key, List.of()).stream()
+                                .sorted(Comparator.comparingDouble(CardResponse::position))
+                                .collect(Collectors.toList());
+                        colEntries.put(key, new ColEntry(col.id(), col.name(), col.position(), mine));
+                    }
+                }
             } catch (RuntimeException e) {
                 log.warn("Не удалось загрузить доску {}: {}", boardId, e.getMessage());
             }
         }
-        return result;
+
+        for (var a : filteredTester) {
+            if (a.card() == null || a.boardId() == null) continue;
+            cardBoardMap.put(a.card().id(), a.boardId());
+            var key = a.columnName() == null ? "" : a.columnName().toLowerCase();
+            if (colEntries.containsKey(key)) {
+                colEntries.get(key).cards().add(a.card());
+            } else {
+                colEntries.put(key, new ColEntry(
+                        a.columnId(), a.columnName(), a.columnPosition(),
+                        new ArrayList<>(List.of(a.card()))));
+            }
+        }
+
+        if (colEntries.isEmpty()) return List.of();
+
+        colEntries.values().forEach(e -> e.cards().sort(Comparator.comparingDouble(CardResponse::position)));
+
+        var columnData = colEntries.values().stream()
+                .sorted(Comparator.comparingDouble(ColEntry::pos))
+                .map(e -> new ColumnData(e.id(), e.name(), e.pos(), e.cards(), e.cards()))
+                .toList();
+
+        return List.of(new BoardData(primaryBoardId, "", columnData));
+    }
+
+    private List<BoardData> buildSingleBoardView(UUID boardId,
+            List<AssignedCardResponse> assigned, List<AssignedCardResponse> filteredTester) {
+        // Карточки пользователя сгруппированы по ID колонки — прямо из ответов API,
+        // без зависимости от sprint-фильтра в getDetail()
+        var myCardsByColId = new HashMap<UUID, List<CardResponse>>();
+        if (assigned != null) {
+            assigned.stream()
+                    .filter(a -> boardId.equals(a.boardId()) && a.card() != null && a.columnId() != null)
+                    .forEach(a -> {
+                        myCardsByColId.computeIfAbsent(a.columnId(), k -> new ArrayList<>()).add(a.card());
+                        cardBoardMap.put(a.card().id(), boardId);
+                    });
+        }
+        filteredTester.stream()
+                .filter(a -> boardId.equals(a.boardId()) && a.card() != null && a.columnId() != null)
+                .forEach(a -> {
+                    myCardsByColId.computeIfAbsent(a.columnId(), k -> new ArrayList<>()).add(a.card());
+                    cardBoardMap.put(a.card().id(), boardId);
+                });
+
+        try {
+            var detail = services.boardApi().getDetail(boardId);
+            var cols = detail.columns() == null ? List.<ColumnResponse>of() : detail.columns();
+            var columnData = cols.stream()
+                    .sorted(Comparator.comparingDouble(ColumnResponse::position))
+                    .map(col -> {
+                        // all — активный спринт (для DnD-позиционирования)
+                        var all = (col.cards() == null ? List.<CardResponse>of() : col.cards()).stream()
+                                .sorted(Comparator.comparingDouble(CardResponse::position)).toList();
+                        // mine — напрямую из AssignedCardResponse (включая бэклог и другие спринты)
+                        var mine = myCardsByColId.getOrDefault(col.id(), List.of()).stream()
+                                .sorted(Comparator.comparingDouble(CardResponse::position)).toList();
+                        return new ColumnData(col.id(), col.name(), col.position(), all, mine);
+                    })
+                    .toList();
+            return List.of(new BoardData(boardId, detail.name() == null ? "" : detail.name(), columnData));
+        } catch (RuntimeException e) {
+            log.warn("Не удалось загрузить доску {}: {}", boardId, e.getMessage());
+            return List.of();
+        }
     }
 
     // ── Отрисовка ───────────────────────────────────────────────────────────
@@ -182,9 +313,6 @@ public class MyCardsController {
         var header = new HBox(8, title, spacer, count);
         header.setAlignment(Pos.CENTER_LEFT);
 
-        var boardLabel = new Label(board.boardName());
-        boardLabel.getStyleClass().addAll("hint", "column-board-name");
-
         var cardsBox = new VBox(6);
         cardsBox.getStyleClass().add("cards-box");
         cardsBox.setMinHeight(40);
@@ -207,7 +335,7 @@ public class MyCardsController {
         cardsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         VBox.setVgrow(cardsScroll, Priority.ALWAYS);
 
-        var column = new VBox(6, header, boardLabel, cardsScroll);
+        var column = new VBox(6, header, cardsScroll);
         column.getStyleClass().add("column");
         column.setPadding(new Insets(10));
         column.setMinWidth(260);
@@ -236,6 +364,7 @@ public class MyCardsController {
         if (c.dueDate() != null) {
             var due = new Label(c.dueDate().format(DATE_FMT));
             due.getStyleClass().add("due-date");
+            if (isUrgent(c, LocalDate.now()) && !isDoneColumn(col.name())) due.getStyleClass().add("due-date-urgent");
             metaBox.getChildren().add(due);
         }
         if (c.commentCount() > 0) {
@@ -255,13 +384,13 @@ public class MyCardsController {
         if (!labelsBox.getChildren().isEmpty()) box.getChildren().add(labelsBox);
         box.getChildren().add(metaBox);
         box.getStyleClass().add("card");
+        if (isUrgent(c, LocalDate.now()) && !isDoneColumn(col.name())) box.getStyleClass().add("card-urgent");
         box.setPadding(new Insets(8));
 
-        // Двойной клик → детали
         box.setOnMouseClicked(e -> {
-            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2) {
-                CardDetailController.open(router, services, board.boardId(), c.id(),
-                        changed -> { if (changed) loadCards(); });
+            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 1) {
+                UUID bId = cardBoardMap.getOrDefault(c.id(), board.boardId());
+                router.showCardPage(c.id(), bId, () -> router.showMyCards());
             }
         });
 
@@ -480,8 +609,32 @@ public class MyCardsController {
         return err.getMessage() == null ? err.getClass().getSimpleName() : err.getMessage();
     }
 
+    private boolean isUrgent(CardResponse c, LocalDate today) {
+        if (c.dueDate() == null) return false;
+        return !c.dueDate().isAfter(today.plusDays(URGENT_DAYS));
+    }
+
+    private static boolean isDoneColumn(String name) {
+        if (name == null) return false;
+        String low = name.toLowerCase();
+        return low.contains("готов") || low.equals("done");
+    }
+
+    private static boolean isTestingColumn(String name) {
+        if (name == null) return false;
+        return name.toLowerCase().contains("тестирован");
+    }
+
     private static DataFormat getOrCreateFormat(String mime) {
         var existing = DataFormat.lookupMimeType(mime);
         return existing != null ? existing : new DataFormat(mime);
+    }
+
+    private final class BoardFilterCell extends javafx.scene.control.ListCell<BoardFilterItem> {
+        @Override
+        protected void updateItem(BoardFilterItem item, boolean empty) {
+            super.updateItem(item, empty);
+            setText(empty || item == null ? null : item.name());
+        }
     }
 }

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.diplom.client.view.SprintBoardController"
+      prefWidth="1200" prefHeight="700" styleClass="dashboard-root">
+
+    <VBox fx:id="sidebarPlaceholder" prefWidth="230" minWidth="230" maxHeight="Infinity"/>
+
+    <VBox HBox.hgrow="ALWAYS" styleClass="dashboard-main">
+
+        <!-- Top bar -->
+        <HBox styleClass="dashboard-topbar" alignment="CENTER_LEFT" spacing="12">
+            <padding><Insets top="16" right="24" bottom="16" left="28"/></padding>
+            <Label text="%sprint.title" styleClass="greeting-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="statusLabel" styleClass="hint"/>
+        </HBox>
+
+        <!-- ═══ АКТИВНЫЕ СПРИНТЫ (верхняя секция) ═══ -->
+        <VBox styleClass="active-sprints-section">
+            <padding><Insets top="16" right="24" bottom="0" left="28"/></padding>
+            <Label text="%sprint.section.active" styleClass="sprint-section-header"/>
+            <ScrollPane hbarPolicy="AS_NEEDED" vbarPolicy="NEVER" fitToHeight="true"
+                        styleClass="active-sprints-scroll" minHeight="160" maxHeight="160">
+                <HBox fx:id="activeSprintsBox" spacing="14">
+                    <padding><Insets top="10" right="4" bottom="10" left="4"/></padding>
+                </HBox>
+            </ScrollPane>
+            <Label fx:id="activeSprintsEmpty" text="%sprint.active.empty"
+                   styleClass="hint" managed="false" visible="false">
+                <padding><Insets top="10" bottom="12"/></padding>
+            </Label>
+        </VBox>
+
+        <Separator styleClass="sidebar-divider"/>
+
+        <!-- ═══ УПРАВЛЕНИЕ СПРИНТАМИ (нижняя секция) ═══ -->
+        <HBox styleClass="dashboard-topbar" alignment="CENTER_LEFT" spacing="12">
+            <padding><Insets top="12" right="24" bottom="12" left="28"/></padding>
+            <Label text="%sprint.manage" styleClass="section-heading"/>
+            <Label text=" — " styleClass="hint"/>
+            <ComboBox fx:id="boardCombo" promptText="%sprint.selectBoard" prefWidth="220"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="createSprintBtn" text="%sprint.create" styleClass="primary-button" onAction="#onCreateSprint"/>
+        </HBox>
+
+        <!-- Sprint list -->
+        <StackPane VBox.vgrow="ALWAYS">
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="board-scroll">
+                <VBox fx:id="sprintsBox" spacing="8">
+                    <padding><Insets top="8" right="24" bottom="24" left="28"/></padding>
+                </VBox>
+            </ScrollPane>
+            <Label fx:id="emptyLabel" text="%sprint.empty" styleClass="empty-hint"
+                   managed="false" visible="false"/>
+        </StackPane>
+
+    </VBox>
+</HBox>

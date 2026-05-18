@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+
 @Getter
 @Setter
 @Entity
@@ -50,6 +51,10 @@ public class CardEntity {
     @JoinColumn(name = "assignee_id")
     private UserEntity assignee;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tester_id")
+    private UserEntity tester;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private UserEntity createdBy;
@@ -62,6 +67,13 @@ public class CardEntity {
 
     @Version
     private Long version;
+
+    @Column(name = "story_points")
+    private Integer storyPoints;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sprint_id")
+    private SprintEntity sprint;
 
     @ManyToMany
     @JoinTable(

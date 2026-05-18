@@ -42,7 +42,7 @@
         <VBox spacing="12" styleClass="login-features">
             <HBox spacing="12" alignment="CENTER_LEFT">
                 <Label text="✓" styleClass="login-check"/>
-                <Label text="Канбан-доски и колонки" styleClass="login-feature-text"/>
+                <Label text="Доски для задач" styleClass="login-feature-text"/>
             </HBox>
             <HBox spacing="12" alignment="CENTER_LEFT">
                 <Label text="✓" styleClass="login-check"/>

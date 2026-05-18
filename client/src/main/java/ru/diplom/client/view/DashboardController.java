@@ -39,6 +39,8 @@ public class DashboardController {
     @FXML private Label avatarLabel;
     @FXML private Label sidebarNameLabel;
     @FXML private Label sidebarRoleLabel;
+    @FXML private Button navSprintsBtn;
+    @FXML private Button navBacklogBtn;
     @FXML private Button navAdminBtn;
     @FXML private Button navTicketsBtn;
     @FXML private Button inquiryBtn;
@@ -250,11 +252,13 @@ public class DashboardController {
 
     // ── Actions ───────────────────────────────────────────────────────────────
 
-    @FXML private void onRefresh()    { loadData(); }
-    @FXML private void onNavBoards()  { /* уже здесь */ }
-    @FXML private void onNavMyCards() { router.showMyCards(); }
-    @FXML private void onNavAdmin()   { router.showAdmin(); }
-    @FXML private void onNavTickets() { router.showTickets(); }
+    @FXML private void onRefresh()     { loadData(); }
+    @FXML private void onNavBoards()   { /* уже здесь */ }
+    @FXML private void onNavMyCards()  { router.showMyCards(); }
+    @FXML private void onNavSprints()  { router.showSprintBoard(); }
+    @FXML private void onNavBacklog()  { router.showBacklog(); }
+    @FXML private void onNavAdmin()    { router.showAdmin(); }
+    @FXML private void onNavTickets()  { router.showTickets(); }
     @FXML private void onInquiry()    { SubmitTicketDialog.openInquiry(router.stage(), services); }
 
     @FXML

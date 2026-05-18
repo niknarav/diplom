@@ -10,8 +10,13 @@ import ru.diplom.server.models.CardEntity;
 public interface CardMapper {
 
     @Mapping(target = "commentCount", expression = "java(entity.getComments() != null ? entity.getComments().size() : 0)")
+    @Mapping(target = "sprintId", source = "sprint.id")
     CardResponse toResponse(CardEntity entity);
 
     @Mapping(target = "commentCount", expression = "java(entity.getComments() != null ? entity.getComments().size() : 0)")
+    @Mapping(target = "sprintId", source = "sprint.id")
+    @Mapping(target = "sprintName", source = "sprint.name")
+    @Mapping(target = "columnId", source = "column.id")
+    @Mapping(target = "columnName", source = "column.name")
     CardDetailResponse toDetailResponse(CardEntity entity);
 }
