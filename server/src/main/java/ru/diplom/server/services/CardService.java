@@ -11,6 +11,7 @@ import ru.diplom.server.exceptions.ForbiddenException;
 import ru.diplom.server.exceptions.ResourceNotFoundException;
 import ru.diplom.server.models.*;
 import ru.diplom.server.models.enums.SprintStatus;
+import ru.diplom.server.models.enums.BoardRole;
 import ru.diplom.server.models.enums.UserRole;
 import ru.diplom.server.repositories.BoardMemberRepository;
 import ru.diplom.server.mappers.CardMapper;
@@ -151,15 +152,8 @@ public class CardService {
         UUID boardId = card.getColumn().getBoard().getId();
         boardService.checkMembership(boardId, userId);
 
-        UserEntity user = userRepository.findById(userId).orElseThrow();
-
-        boolean isTester = (card.getTester() != null && card.getTester().getId().equals(userId)) || (card.getAssignee() != null && card.getAssignee().getId().equals(userId)) || (user.getRole() == UserRole.ADMIN);
-        if (!isTester) {
-            BoardMemberEntity member = boardMemberRepository.findByBoardIdAndUserId(boardId, userId)
-                    .orElseThrow(() -> new ForbiddenException("You are not a member of this board"));
-            if (member.getRole() != ru.diplom.server.models.enums.BoardRole.OWNER) {
-                throw new ForbiddenException("Only the assigned tester or board owner can change card status");
-            }
+        if (isTestingColumn(card.getColumn().getName())) {
+            checkCanMoveFromTestingColumn(card, boardId, userId);
         }
 
         BoardColumnEntity targetColumn = findColumn(request.targetColumnId());
@@ -171,6 +165,23 @@ public class CardService {
         CardResponse response = cardMapper.toResponse(saved);
         eventPublisher.publishEvent(new CardMovedEvent(this, boardId, userId, response));
         return response;
+    }
+
+    private boolean isTestingColumn(String name) {
+        if (name == null) return false;
+        String lower = name.toLowerCase();
+        return lower.contains("тестирован");
+    }
+
+    private void checkCanMoveFromTestingColumn(CardEntity card, UUID boardId, UUID userId) {
+        UserEntity user = userRepository.findById(userId).orElseThrow();
+        if (user.getRole() == UserRole.ADMIN) return;
+        if (card.getTester() != null && card.getTester().getId().equals(userId)) return;
+        BoardMemberEntity member = boardMemberRepository.findByBoardIdAndUserId(boardId, userId)
+                .orElseThrow(() -> new ForbiddenException("Not a board member"));
+        BoardRole role = member.getRole();
+        if (role == BoardRole.OWNER || role == BoardRole.EDITOR) return;
+        throw new ForbiddenException("Only admin, board owner, editor or assigned tester can move cards from testing columns");
     }
 
     @Transactional

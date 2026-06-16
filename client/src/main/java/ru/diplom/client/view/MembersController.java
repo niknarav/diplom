@@ -232,6 +232,7 @@ public final class MembersController {
                 added -> {
                     changed = true;
                     reload();
+                    Dialogs.info(I18n.t("common.info"), I18n.t("members.added"));
                 },
                 err -> showError("members.addError", err));
     }
@@ -293,8 +294,15 @@ public final class MembersController {
     private void showError(String key, Throwable err) {
         setBusy(false);
         String msg;
-        if (err instanceof ApiException api && api.problem() != null && api.problem().detail() != null) {
-            msg = api.problem().detail();
+        if (err instanceof ApiException api && api.problem() != null) {
+            var p = api.problem();
+            if (p.errors() != null && !p.errors().isEmpty()) {
+                msg = p.errors().entrySet().stream()
+                        .map(e -> e.getKey() + ": " + e.getValue())
+                        .collect(java.util.stream.Collectors.joining("; "));
+            } else {
+                msg = p.detail() != null ? p.detail() : String.valueOf(api.statusCode());
+            }
         } else {
             msg = err.getMessage() == null ? err.getClass().getSimpleName() : err.getMessage();
         }

@@ -133,6 +133,7 @@ public class BoardsListController {
                         emptyLabel.setVisible(false);
                         emptyLabel.setManaged(false);
                         setBusy(false, "");
+                        Dialogs.info(I18n.t("common.info"), I18n.t("boards.created"));
                     },
                     err -> {
                         setBusy(false, "");

@@ -59,6 +59,56 @@ compileTestJava {
 }
 
 run {
-    // На macOS может потребоваться headed-режим; JavaFX plugin уже добавит нужные module-path флаги.
     systemProperty 'file.encoding', 'UTF-8'
+}
+
+// ── macOS installer (.dmg) ────────────────────────────────────────────────
+// Сборка: ./gradlew buildInstaller
+// Результат: build/installer/Tablo-1.0.0.dmg
+
+// Шаг 1: собираем обычные зависимости (без JavaFX) + app JAR → input/
+tasks.register('collectAppJars', Sync) {
+    dependsOn jar
+    from configurations.runtimeClasspath.filter { !it.name.startsWith('javafx') }
+    from jar.archiveFile
+    into layout.buildDirectory.dir('installer-input')
+}
+
+// Шаг 2: собираем JavaFX JARs отдельно → javafx-libs/ (пойдут в module-path)
+tasks.register('collectJavaFXJars', Sync) {
+    from configurations.runtimeClasspath.filter { it.name.startsWith('javafx') }
+    into layout.buildDirectory.dir('installer-javafx')
+}
+
+// Шаг 3: jpackage создаёт .dmg
+tasks.register('buildInstaller', Exec) {
+    dependsOn 'collectAppJars', 'collectJavaFXJars'
+    group = 'distribution'
+    description = 'Создаёт macOS .dmg установщик в build/installer/'
+
+    def inputDir  = layout.buildDirectory.dir('installer-input').get().asFile
+    def javafxDir = layout.buildDirectory.dir('installer-javafx').get().asFile
+    def outputDir = layout.buildDirectory.dir('installer').get().asFile
+    def mainJar   = jar.archiveFileName.get()
+
+    doFirst { outputDir.mkdirs() }
+
+    commandLine 'jpackage',
+        '--input',        inputDir.absolutePath,
+        '--module-path',  javafxDir.absolutePath,
+        '--add-modules',  [
+            'javafx.controls', 'javafx.fxml', 'javafx.graphics', 'javafx.base',
+            'java.naming', 'java.logging', 'java.xml', 'java.management',
+            'java.desktop', 'java.net.http', 'java.security.jgss',
+            'jdk.crypto.ec', 'jdk.unsupported', 'jdk.unsupported.desktop'
+        ].join(','),
+        '--dest',         outputDir.absolutePath,
+        '--name',         'Tablo',
+        '--main-jar',     mainJar,
+        '--main-class',   'ru.diplom.client.Launcher',
+        '--type',         'dmg',
+        '--app-version',  '1.0.0',
+        '--java-options', '-Dfile.encoding=UTF-8',
+        '--java-options', '--add-opens=java.base/java.lang=ALL-UNNAMED',
+        '--java-options', '--add-opens=java.base/java.util=ALL-UNNAMED'
 }

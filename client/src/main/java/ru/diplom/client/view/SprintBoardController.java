@@ -273,7 +273,10 @@ public class SprintBoardController {
                     startField.getValue(), endField.getValue());
             FxAsync.run(
                     () -> services.sprintApi().createSprint(selected.id(), req),
-                    v -> loadSprints(selected.id()),
+                    v -> {
+                        loadSprints(selected.id());
+                        Dialogs.info(I18n.t("common.info"), I18n.t("sprint.created"));
+                    },
                     err -> Dialogs.error(I18n.t("common.error"), I18n.t("sprint.createError", err.getMessage())));
         });
     }
@@ -316,7 +319,10 @@ public class SprintBoardController {
     private void doStart(UUID sprintId, UUID boardId) {
         FxAsync.run(
                 () -> services.sprintApi().startSprint(sprintId),
-                v -> loadData(),
+                v -> {
+                    loadData();
+                    Dialogs.info(I18n.t("common.info"), I18n.t("sprint.created"));
+                },
                 err -> Dialogs.error(I18n.t("common.error"), I18n.t("sprint.startError", err.getMessage())));
     }
 

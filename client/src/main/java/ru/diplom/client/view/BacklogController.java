@@ -143,7 +143,10 @@ public class BacklogController {
             if (col == null) return;
             FxAsync.run(
                     () -> services.cardApi().createInBacklog(col.id(), title),
-                    created -> loadBacklog(boardId),
+                    created -> {
+                        loadBacklog(boardId);
+                        Dialogs.info(I18n.t("common.info"), I18n.t("card.created"));
+                    },
                     err -> Dialogs.error(I18n.t("common.error"), I18n.t("card.create.error", err.getMessage())));
         });
     }
@@ -177,24 +180,23 @@ public class BacklogController {
         emptyLabel.setVisible(empty);
         emptyLabel.setManaged(empty);
 
-        // Stats
         int totalSp = cards.stream().mapToInt(c -> c.storyPoints() != null ? c.storyPoints() : 0).sum();
         var countChip = statChip(I18n.t("backlog.stat.items"), String.valueOf(cards.size()));
         var spChip    = statChip(I18n.t("sprint.stat.points"), totalSp + " SP");
         statsRow.getChildren().setAll(countChip, spChip);
         statsRow.setVisible(true); statsRow.setManaged(true);
 
-        // Active/planning sprints for "add to sprint" combo
-        var activeSprints = sprints.stream()
-                .filter(s -> s.status() != SprintStatus.COMPLETED)
-                .toList();
+        SprintResponse activeSprint = sprints.stream()
+                .filter(s -> s.status() == SprintStatus.ACTIVE)
+                .findFirst()
+                .orElse(null);
 
         for (CardResponse card : cards) {
-            backlogBox.getChildren().add(buildBacklogRow(card, activeSprints, boardId));
+            backlogBox.getChildren().add(buildBacklogRow(card, activeSprint, boardId));
         }
     }
 
-    private HBox buildBacklogRow(CardResponse card, List<SprintResponse> sprints, UUID boardId) {
+    private HBox buildBacklogRow(CardResponse card, SprintResponse activeSprint, UUID boardId) {
         var titleLabel = new Label(card.title());
         titleLabel.getStyleClass().add("backlog-card-title");
         titleLabel.setMaxWidth(Double.MAX_VALUE);
@@ -206,7 +208,6 @@ public class BacklogController {
         var spLabel = new Label(card.storyPoints() != null ? card.storyPoints() + " SP" : "— SP");
         spLabel.getStyleClass().add("hint");
 
-        // Story points edit button
         var editSpBtn = new Button("✏");
         editSpBtn.getStyleClass().add("icon-btn");
         editSpBtn.setTooltip(new Tooltip(I18n.t("card.storyPoints.edit")));
@@ -215,23 +216,19 @@ public class BacklogController {
             editStoryPoints(card, boardId);
         });
 
-        var rightBox = new HBox(8, spLabel, editSpBtn);
-        rightBox.setAlignment(Pos.CENTER_RIGHT);
+        var addToSprintBtn = new Button(I18n.t("backlog.addToSprint"));
+        addToSprintBtn.getStyleClass().add("topbar-btn");
+        addToSprintBtn.setOnAction(e -> {
+            e.consume();
+            if (activeSprint == null) {
+                Dialogs.warning(I18n.t("common.warning"), I18n.t("backlog.noActiveSprint"));
+            } else {
+                addToSprint(card, activeSprint, boardId);
+            }
+        });
 
-        // Add to sprint
-        if (!sprints.isEmpty()) {
-            var sprintCombo = new ComboBox<SprintResponse>();
-            sprintCombo.getItems().addAll(sprints);
-            sprintCombo.setCellFactory(lv -> sprintCell());
-            sprintCombo.setButtonCell(sprintCell());
-            sprintCombo.setPromptText(I18n.t("backlog.addToSprint"));
-            sprintCombo.setPrefWidth(180);
-            sprintCombo.getSelectionModel().selectedItemProperty().addListener((obs, old, nv) -> {
-                if (nv != null) addToSprint(card, nv, boardId);
-            });
-            sprintCombo.setOnMouseClicked(javafx.event.Event::consume);
-            rightBox.getChildren().add(sprintCombo);
-        }
+        var rightBox = new HBox(8, spLabel, editSpBtn, addToSprintBtn);
+        rightBox.setAlignment(Pos.CENTER_RIGHT);
 
         var row = new HBox(12, titleLabel, priorityBadge, rightBox);
         row.getStyleClass().add("backlog-row");
@@ -275,20 +272,11 @@ public class BacklogController {
         var req = new UpdateCardRequest(null, null, null, null, null, null, card.version(), null, sprint.id());
         FxAsync.run(
                 () -> services.cardApi().update(card.id(), req),
-                updated -> loadBacklog(boardId),
+                updated -> {
+                    loadBacklog(boardId);
+                    Dialogs.info(I18n.t("common.info"), I18n.t("backlog.addedToSprint"));
+                },
                 err -> Dialogs.error(I18n.t("common.error"), I18n.t("sprint.addCardError", err.getMessage())));
-    }
-
-    private ListCell<SprintResponse> sprintCell() {
-        return new ListCell<>() {
-            @Override
-            protected void updateItem(SprintResponse s, boolean empty) {
-                super.updateItem(s, empty);
-                if (empty || s == null) { setText(null); return; }
-                String badge = s.status() == SprintStatus.ACTIVE ? " ▶" : "";
-                setText(s.name() + badge);
-            }
-        };
     }
 
     private HBox statChip(String label, String value) {

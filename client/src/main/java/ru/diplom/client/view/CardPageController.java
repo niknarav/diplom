@@ -416,7 +416,11 @@ public class CardPageController {
         setBusy(true);
         FxAsync.run(
                 () -> services.cardApi().update(cardId, req),
-                updated -> { changed = true; reloadCard(); },
+                updated -> {
+                    changed = true;
+                    reloadCard();
+                    Dialogs.info(I18n.t("common.info"), I18n.t("card.saved"));
+                },
                 err -> {
                     if (err instanceof ApiException api && api.isConflict()) {
                         Dialogs.warning(I18n.t("common.warning"), I18n.t("card.version.conflict"));
@@ -441,7 +445,13 @@ public class CardPageController {
         FxAsync.run(
                 () -> services.cardApi().move(cardId, target.id(), finalPos),
                 v -> { changed = true; reloadCard(); },
-                err -> handleError("card.saveError", err));
+                err -> {
+                    if (err instanceof ApiException api && api.isForbidden()) {
+                        setBusy(false);
+                        Dialogs.warning(I18n.t("common.warning"), I18n.t("card.status.noPermission"));
+                        reloadCard();
+                    } else handleError("card.saveError", err);
+                });
     }
 
     @FXML
@@ -458,7 +468,10 @@ public class CardPageController {
             setBusy(true);
             FxAsync.run(
                     () -> { services.cardApi().delete(cardId); return null; },
-                    v -> onBack.run(),
+                    v -> {
+                        Dialogs.info(I18n.t("common.info"), I18n.t("card.deleted"));
+                        onBack.run();
+                    },
                     err -> handleError("card.deleteError", err));
         });
     }

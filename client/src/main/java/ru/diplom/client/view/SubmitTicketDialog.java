@@ -46,6 +46,12 @@ public final class SubmitTicketDialog {
     private final Label      statusLabel             = new Label();
     private final Label      successIcon             = new Label("✓");
 
+    // Ссылки для управления видимостью при успехе
+    private VBox fieldUsername;
+    private VBox fieldContact;
+    private VBox fieldComment;
+    private HBox successBanner;
+
     private SubmitTicketDialog(Stage owner, Services services,
                                TicketType preselectedType, String lockedUsername) {
         this.services       = services;
@@ -113,31 +119,30 @@ public final class SubmitTicketDialog {
         header.setPadding(new Insets(18, 20, 18, 20));
 
         // ── Form body ──────────────────────────────────────────────────────────
+        fieldUsername = field(I18n.t("ticket.username"),
+                I18n.t("ticket.username.hint") + (lockedUsername == null ? " *" : ""),
+                usernameField);
+        fieldContact  = field(I18n.t("ticket.contact"),
+                I18n.t("ticket.contact.hint"),
+                contactField);
+        fieldComment  = commentField();
+
         var body = new VBox(16);
         body.setPadding(new Insets(20, 24, 8, 24));
         body.setStyle("-fx-background-color:white;");
-
-        body.getChildren().addAll(
-                field(I18n.t("ticket.username"),
-                        I18n.t("ticket.username.hint") + (lockedUsername == null ? " *" : ""),
-                        usernameField),
-                field(I18n.t("ticket.contact"),
-                        I18n.t("ticket.contact.hint"),
-                        contactField),
-                commentField()
-        );
+        body.getChildren().addAll(fieldUsername, fieldContact, fieldComment);
 
         // ── Success banner (скрыт изначально) ─────────────────────────────────
-        successIcon.setStyle("-fx-font-size:24px; -fx-text-fill:#065f46;");
+        successIcon.setStyle("-fx-font-size:28px; -fx-text-fill:#065f46;");
         successIcon.setVisible(false);
         successIcon.setManaged(false);
 
         var successText = new Label(I18n.t("ticket.submitted"));
         successText.setWrapText(true);
-        successText.setStyle("-fx-text-fill:#065f46; -fx-font-size:13px;");
-        var successBanner = new HBox(12, successIcon, successText);
+        successText.setStyle("-fx-text-fill:#065f46; -fx-font-size:14px;");
+        successBanner = new HBox(14, successIcon, successText);
         successBanner.setAlignment(Pos.CENTER_LEFT);
-        successBanner.setStyle("-fx-background-color:#d1fae5; -fx-background-radius:8; -fx-padding:12 16 12 16;");
+        successBanner.setStyle("-fx-background-color:#d1fae5; -fx-background-radius:8; -fx-padding:16 20 16 20;");
         successBanner.setVisible(false);
         successBanner.setManaged(false);
 
@@ -158,9 +163,6 @@ public final class SubmitTicketDialog {
         buttons.setAlignment(Pos.CENTER_RIGHT);
         buttons.setPadding(new Insets(14, 24, 18, 24));
         buttons.setStyle("-fx-background-color:white; -fx-border-color:#e5e7eb transparent transparent transparent; -fx-border-width:1 0 0 0;");
-
-        // Сохраняем ссылки чтобы управлять ими из onSubmit
-        body.getProperties().put("successBanner", successBanner);
 
         VBox.setVgrow(body, Priority.ALWAYS);
         return new VBox(header, body, buttons);
@@ -231,20 +233,21 @@ public final class SubmitTicketDialog {
                 result -> {
                     setBusy(false);
                     statusLabel.setText("");
+                    statusLabel.setVisible(false);
+                    statusLabel.setManaged(false);
                     submitButton.setDisable(true);
                     cancelButton.setText(I18n.t("common.close"));
 
-                    // показываем успех
+                    // скрываем поля формы
+                    fieldUsername.setVisible(false); fieldUsername.setManaged(false);
+                    fieldContact.setVisible(false);  fieldContact.setManaged(false);
+                    fieldComment.setVisible(false);  fieldComment.setManaged(false);
+
+                    // показываем баннер успеха
                     successIcon.setVisible(true);
                     successIcon.setManaged(true);
-                    var scene = stage.getScene();
-                    if (scene != null) {
-                        var banner = findSuccessBanner(scene.getRoot());
-                        if (banner != null) {
-                            banner.setVisible(true);
-                            banner.setManaged(true);
-                        }
-                    }
+                    successBanner.setVisible(true);
+                    successBanner.setManaged(true);
                 },
                 err -> {
                     setBusy(false);
@@ -268,19 +271,6 @@ public final class SubmitTicketDialog {
             usernameField.setDisable(busy);
             typeBox.setDisable(busy);
         }
-    }
-
-    /** Ищем successBanner по дереву нод (хранится как property). */
-    private static javafx.scene.Parent findSuccessBanner(javafx.scene.Parent root) {
-        for (var node : root.getChildrenUnmodifiable()) {
-            if (node instanceof javafx.scene.Parent p) {
-                var val = p.getProperties().get("successBanner");
-                if (val instanceof javafx.scene.Parent banner) return banner;
-                var found = findSuccessBanner(p);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static String trim(String s) {

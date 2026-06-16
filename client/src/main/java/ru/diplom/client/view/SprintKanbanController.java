@@ -305,7 +305,10 @@ public class SprintKanbanController {
                             new UpdateCardRequest(null, null, null, null, null, null, card.version(), null, sprintId));
                     return null;
                 },
-                v -> loadBoard(),
+                v -> {
+                    loadBoard();
+                    Dialogs.info(I18n.t("common.info"), I18n.t("card.created"));
+                },
                 err -> handleError("card.saveError", err));
     }
 

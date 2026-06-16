@@ -28,6 +28,7 @@ import ru.diplom.client.model.board.BoardMemberResponse;
 import ru.diplom.client.model.card.CardResponse;
 import ru.diplom.client.model.column.ColumnResponse;
 import ru.diplom.client.model.label.LabelResponse;
+import ru.diplom.client.model.sprint.SprintStatus;
 import ru.diplom.client.session.Services;
 import ru.diplom.client.util.Dialogs;
 import ru.diplom.client.util.FxAsync;
@@ -54,6 +55,7 @@ public class BoardController {
     private BoardSocket boardSocket;
     private volatile long reloadScheduledAt = 0L;
     private boolean canEdit = false;
+    private boolean hasActiveSprint = false;
     private BoardDetailResponse currentBoard;
 
     @FXML private Button backButton;
@@ -143,7 +145,13 @@ public class BoardController {
         if (boardId == null) return;
         setBusy(true, I18n.t("board.loading"));
         FxAsync.run(
-                () -> services.boardApi().getDetail(boardId),
+                () -> {
+                    var board = services.boardApi().getDetail(boardId);
+                    var sprints = services.sprintApi().getSprints(boardId);
+                    hasActiveSprint = sprints.stream()
+                            .anyMatch(s -> s.status() == SprintStatus.ACTIVE);
+                    return board;
+                },
                 this::render,
                 this::handleError);
     }
@@ -372,12 +380,19 @@ public class BoardController {
     }
 
     private void onAddCard(ColumnResponse col) {
+        if (!hasActiveSprint) {
+            Dialogs.warning(I18n.t("common.warning"), I18n.t("backlog.noActiveSprint"));
+            return;
+        }
         var title = CardCreateDialog.show();
         if (title.isEmpty()) return;
         setBusy(true, I18n.t("common.loading"));
         FxAsync.run(
                 () -> services.cardApi().create(col.id(), title.get(), null, null, null, null),
-                created -> loadBoard(),
+                created -> {
+                    loadBoard();
+                    Dialogs.info(I18n.t("common.info"), I18n.t("card.created"));
+                },
                 err -> showSaveError("card.create.error", err));
     }
 

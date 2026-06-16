@@ -46,6 +46,7 @@
                         <padding><Insets top="14" right="24" bottom="14" left="28"/></padding>
                         <Label fx:id="selectionHintLabel" styleClass="hint"/>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="viewButton"    text="%ticket.admin.view"    onAction="#onView"    styleClass="topbar-btn"/>
                         <Button fx:id="rejectButton"  text="%ticket.admin.reject"  onAction="#onReject"  styleClass="danger-button"/>
                         <Button fx:id="resolveButton" text="%ticket.admin.resolve" onAction="#onResolve" styleClass="primary-button"/>
                     </HBox>

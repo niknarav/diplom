@@ -40,6 +40,7 @@ public class TicketsPageController {
     @FXML private Tab completedTab;
     @FXML private ListView<UserTicketResponse> pendingList;
     @FXML private ListView<UserTicketResponse> completedList;
+    @FXML private Button viewButton;
     @FXML private Button resolveButton;
     @FXML private Button rejectButton;
     @FXML private Button refreshButton;
@@ -190,8 +191,11 @@ public class TicketsPageController {
                                     email.isEmpty()    ? null : email,
                                     dispName.isEmpty() ? ticket.username() : dispName,
                                     roleBox.getValue())),
-                    resolved -> moveToCompleted(ticket, resolved),
-                    err -> { setBusy(false); handleError(err, I18n.t("ticket.admin.resolveError", errorMessage(err))); });
+                    resolved -> {
+                        moveToCompleted(ticket, resolved);
+                        Dialogs.info(I18n.t("common.info"), I18n.t("ticket.admin.userCreated"));
+                    },
+                    err -> { setBusy(false); handleResolveError(err); });
         });
     }
 
@@ -220,8 +224,11 @@ public class TicketsPageController {
             FxAsync.run(
                     () -> services.ticketApi().resolve(ticket.id(),
                             new ResolveTicketRequest(pass, null, null, null)),
-                    resolved -> moveToCompleted(ticket, resolved),
-                    err -> { setBusy(false); handleError(err, I18n.t("ticket.admin.resolveError", errorMessage(err))); });
+                    resolved -> {
+                        moveToCompleted(ticket, resolved);
+                        Dialogs.info(I18n.t("common.info"), I18n.t("ticket.admin.passwordChanged"));
+                    },
+                    err -> { setBusy(false); handleResetError(err); });
         });
     }
 
@@ -232,6 +239,51 @@ public class TicketsPageController {
                         new ResolveTicketRequest(null, null, null, null)),
                 resolved -> moveToCompleted(ticket, resolved),
                 err -> { setBusy(false); handleError(err, I18n.t("ticket.admin.resolveError", errorMessage(err))); });
+    }
+
+    @FXML
+    private void onView() {
+        var ticket = pendingList.getSelectionModel().getSelectedItem();
+        if (ticket == null) return;
+        var dialog = new Dialog<ButtonType>();
+        dialog.setTitle(I18n.t("ticket.admin.inquiryTitle"));
+        dialog.setHeaderText(null);
+        dialog.getDialogPane().setContent(inquiryContent(ticket));
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        Dialogs.applyStyle(dialog);
+        dialog.showAndWait();
+    }
+
+    /** Карточка обращения: логин и почта автора + текст обращения. */
+    private static VBox inquiryContent(UserTicketResponse ticket) {
+        var grid = new GridPane();
+        grid.setHgap(8);
+        grid.setVgap(8);
+        var c0 = new ColumnConstraints();
+        c0.setMinWidth(110);
+        c0.setHalignment(javafx.geometry.HPos.RIGHT);
+        var c1 = new ColumnConstraints();
+        c1.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(c0, c1);
+
+        grid.add(new Label(I18n.t("admin.username")), 0, 0);
+        grid.add(new Label(ticket.username() != null ? ticket.username() : ""), 1, 0);
+        grid.add(new Label(I18n.t("admin.email")), 0, 1);
+        grid.add(new Label(ticket.contactInfo() != null ? ticket.contactInfo() : ""), 1, 1);
+
+        var textLabel = new Label(I18n.t("ticket.admin.inquiryText"));
+        textLabel.getStyleClass().add("section-title");
+        var text = ticket.comment() != null && !ticket.comment().isBlank()
+                ? ticket.comment() : I18n.t("ticket.admin.inquiryNoText");
+        var textArea = new TextArea(text);
+        textArea.setEditable(false);
+        textArea.setWrapText(true);
+        textArea.setPrefRowCount(5);
+
+        var content = new VBox(10, grid, textLabel, textArea);
+        content.setPadding(new Insets(8, 0, 0, 0));
+        content.setPrefWidth(420);
+        return content;
     }
 
     @FXML
@@ -274,14 +326,17 @@ public class TicketsPageController {
     // ── UI helpers ────────────────────────────────────────────────────────────
 
     private void updateButtons(UserTicketResponse sel) {
+        viewButton.setDisable(sel == null);
         resolveButton.setDisable(sel == null);
         rejectButton.setDisable(sel == null);
         selectionHintLabel.setText(sel == null ? I18n.t("members.selectFirst") : "");
     }
 
     private void setBusy(boolean busy) {
-        resolveButton.setDisable(busy || pendingList.getSelectionModel().getSelectedItem() == null);
-        rejectButton.setDisable(busy || pendingList.getSelectionModel().getSelectedItem() == null);
+        boolean noSelection = pendingList.getSelectionModel().getSelectedItem() == null;
+        viewButton.setDisable(busy || noSelection);
+        resolveButton.setDisable(busy || noSelection);
+        rejectButton.setDisable(busy || noSelection);
         refreshButton.setDisable(busy);
         statusLabel.setText(busy ? I18n.t("common.loading") : "");
     }
@@ -290,6 +345,28 @@ public class TicketsPageController {
         var lbl = new Label(text);
         lbl.getStyleClass().add("empty-hint");
         return lbl;
+    }
+
+    /** Ошибка обработки заявки на новый аккаунт: конфликт логина показываем отдельным сообщением. */
+    private void handleResolveError(Throwable err) {
+        if (err instanceof ApiException api && api.isConflict()) {
+            var detail = api.problem() != null ? api.problem().detail() : null;
+            // Email-конфликт показываем как есть, конфликт логина — отдельным сообщением.
+            if (detail == null || !detail.toLowerCase().contains("email")) {
+                Dialogs.error(I18n.t("common.error"), I18n.t("ticket.admin.userExists"));
+                return;
+            }
+        }
+        handleError(err, I18n.t("ticket.admin.resolveError", errorMessage(err)));
+    }
+
+    /** Ошибка смены пароля: отсутствие пользователя показываем отдельным сообщением. */
+    private void handleResetError(Throwable err) {
+        if (err instanceof ApiException api && api.isNotFound()) {
+            Dialogs.error(I18n.t("common.error"), I18n.t("ticket.admin.userNotFound"));
+            return;
+        }
+        handleError(err, I18n.t("ticket.admin.resolveError", errorMessage(err)));
     }
 
     private void handleError(Throwable err, String fallbackMessage) {

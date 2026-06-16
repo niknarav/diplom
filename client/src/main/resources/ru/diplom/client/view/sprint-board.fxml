@@ -26,7 +26,7 @@
             <padding><Insets top="16" right="24" bottom="0" left="28"/></padding>
             <Label text="%sprint.section.active" styleClass="sprint-section-header"/>
             <ScrollPane hbarPolicy="AS_NEEDED" vbarPolicy="NEVER" fitToHeight="true"
-                        styleClass="active-sprints-scroll" minHeight="160" maxHeight="160">
+                        styleClass="active-sprints-scroll" minHeight="210" maxHeight="210">
                 <HBox fx:id="activeSprintsBox" spacing="14">
                     <padding><Insets top="10" right="4" bottom="10" left="4"/></padding>
                 </HBox>

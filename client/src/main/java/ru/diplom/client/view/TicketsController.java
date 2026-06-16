@@ -40,6 +40,7 @@ public final class TicketsController {
 
     private final ObservableList<UserTicketResponse> items = FXCollections.observableArrayList();
     private final ListView<UserTicketResponse> listView = new ListView<>(items);
+    private final Button viewButton = new Button(I18n.t("ticket.admin.view"));
     private final Button resolveButton = new Button(I18n.t("ticket.admin.resolve"));
     private final Button rejectButton = new Button(I18n.t("ticket.admin.reject"));
     private final Button refreshButton = new Button(I18n.t("boards.refresh"));
@@ -63,6 +64,7 @@ public final class TicketsController {
                     }
                 });
 
+        viewButton.setOnAction(e -> onView());
         resolveButton.getStyleClass().add("primary-button");
         resolveButton.setOnAction(e -> onResolve());
         rejectButton.getStyleClass().add("danger-button");
@@ -86,7 +88,7 @@ public final class TicketsController {
 
         VBox.setVgrow(listView, Priority.ALWAYS);
 
-        var btnRow = new HBox(8, resolveButton, rejectButton);
+        var btnRow = new HBox(8, viewButton, resolveButton, rejectButton);
         btnRow.setAlignment(Pos.CENTER_RIGHT);
 
         var root = new VBox(10, top, new Separator(), listView, btnRow);
@@ -187,8 +189,12 @@ public final class TicketsController {
                             new ResolveTicketRequest(pass, email.isEmpty() ? null : email,
                                     dispName.isEmpty() ? ticket.username() : dispName,
                                     roleBox.getValue())),
-                    r -> { items.remove(ticket); setBusy(false); },
-                    err -> { setBusy(false); showError("ticket.admin.resolveError", err); });
+                    r -> {
+                        items.remove(ticket);
+                        setBusy(false);
+                        Dialogs.info(I18n.t("common.info"), I18n.t("ticket.admin.userCreated"));
+                    },
+                    err -> { setBusy(false); showResolveError(err); });
         });
     }
 
@@ -219,8 +225,12 @@ public final class TicketsController {
             FxAsync.run(
                     () -> services.ticketApi().resolve(ticket.id(),
                             new ResolveTicketRequest(pass, null, null, null)),
-                    r -> { items.remove(ticket); setBusy(false); },
-                    err -> { setBusy(false); showError("ticket.admin.resolveError", err); });
+                    r -> {
+                        items.remove(ticket);
+                        setBusy(false);
+                        Dialogs.info(I18n.t("common.info"), I18n.t("ticket.admin.passwordChanged"));
+                    },
+                    err -> { setBusy(false); showResetError(err); });
         });
     }
 
@@ -231,6 +241,50 @@ public final class TicketsController {
                         new ResolveTicketRequest(null, null, null, null)),
                 r -> { items.remove(ticket); setBusy(false); },
                 err -> { setBusy(false); showError("ticket.admin.resolveError", err); });
+    }
+
+    private void onView() {
+        var ticket = listView.getSelectionModel().getSelectedItem();
+        if (ticket == null) return;
+        var dialog = new Dialog<ButtonType>();
+        dialog.setTitle(I18n.t("ticket.admin.inquiryTitle"));
+        dialog.setHeaderText(null);
+        dialog.getDialogPane().setContent(inquiryContent(ticket));
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        Dialogs.applyStyle(dialog);
+        dialog.showAndWait();
+    }
+
+    /** Карточка обращения: логин и почта автора + текст обращения. */
+    private static VBox inquiryContent(UserTicketResponse ticket) {
+        var grid = new GridPane();
+        grid.setHgap(8);
+        grid.setVgap(8);
+        var c0 = new ColumnConstraints();
+        c0.setMinWidth(110);
+        c0.setHalignment(javafx.geometry.HPos.RIGHT);
+        var c1 = new ColumnConstraints();
+        c1.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(c0, c1);
+
+        grid.add(new Label(I18n.t("admin.username")), 0, 0);
+        grid.add(new Label(ticket.username() != null ? ticket.username() : ""), 1, 0);
+        grid.add(new Label(I18n.t("admin.email")), 0, 1);
+        grid.add(new Label(ticket.contactInfo() != null ? ticket.contactInfo() : ""), 1, 1);
+
+        var textLabel = new Label(I18n.t("ticket.admin.inquiryText"));
+        textLabel.getStyleClass().add("section-title");
+        var text = ticket.comment() != null && !ticket.comment().isBlank()
+                ? ticket.comment() : I18n.t("ticket.admin.inquiryNoText");
+        var textArea = new TextArea(text);
+        textArea.setEditable(false);
+        textArea.setWrapText(true);
+        textArea.setPrefRowCount(5);
+
+        var content = new VBox(10, grid, textLabel, textArea);
+        content.setPadding(new Insets(8, 0, 0, 0));
+        content.setPrefWidth(420);
+        return content;
     }
 
     private void onReject() {
@@ -252,15 +306,40 @@ public final class TicketsController {
     }
 
     private void updateButtons(UserTicketResponse sel) {
+        viewButton.setDisable(sel == null);
         resolveButton.setDisable(sel == null);
         rejectButton.setDisable(sel == null);
     }
 
     private void setBusy(boolean busy) {
-        resolveButton.setDisable(busy || listView.getSelectionModel().getSelectedItem() == null);
-        rejectButton.setDisable(busy || listView.getSelectionModel().getSelectedItem() == null);
+        boolean noSelection = listView.getSelectionModel().getSelectedItem() == null;
+        viewButton.setDisable(busy || noSelection);
+        resolveButton.setDisable(busy || noSelection);
+        rejectButton.setDisable(busy || noSelection);
         refreshButton.setDisable(busy);
         statusLabel.setText(busy ? I18n.t("common.loading") : "");
+    }
+
+    /** Ошибка обработки заявки на новый аккаунт: конфликт логина показываем отдельным сообщением. */
+    private void showResolveError(Throwable err) {
+        if (err instanceof ApiException api && api.isConflict()) {
+            var detail = api.problem() != null ? api.problem().detail() : null;
+            // Email-конфликт показываем как есть, конфликт логина — отдельным сообщением.
+            if (detail == null || !detail.toLowerCase().contains("email")) {
+                Dialogs.error(I18n.t("common.error"), I18n.t("ticket.admin.userExists"));
+                return;
+            }
+        }
+        showError("ticket.admin.resolveError", err);
+    }
+
+    /** Ошибка смены пароля: отсутствие пользователя показываем отдельным сообщением. */
+    private void showResetError(Throwable err) {
+        if (err instanceof ApiException api && api.isNotFound()) {
+            Dialogs.error(I18n.t("common.error"), I18n.t("ticket.admin.userNotFound"));
+            return;
+        }
+        showError("ticket.admin.resolveError", err);
     }
 
     private void showError(String key, Throwable err) {
